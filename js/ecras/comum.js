@@ -1,6 +1,7 @@
 /* Estado da interface e componentes partilhados pelos ecrãs. */
 import { configCompleta } from "../config.js";
 import { garantirEstrutura } from "../dados.js";
+import { PAISES } from "../paises.js";
 
 export const NS = "jobs";
 export const { el, toast } = globalThis.UI;
@@ -16,12 +17,14 @@ export const CDN = {
 export const ui = {
   tab: "inicio", vagaId: null, cvId: null, cvTab: "lado",
   filtros: { fonte: "", estado: "ativas", texto: "" },
+  mercado: "todos", vagaTab: "resumo", candTab: "fila", analisePeriodo: 90, pesquisaMercado: "portugal", pesquisaArea: null,
   perfilVersao: null, rascunhoPerfil: null, rascunhoCv: null,
 };
 try {
   const g = JSON.parse(localStorage.getItem("jobs:ui") || "{}");
   Object.assign(ui, g, { rascunhoPerfil: null, rascunhoCv: null });
-  if (!["inicio", "vagas", "vaga", "pipeline", "cv", "perfil"].includes(ui.tab)) ui.tab = "inicio";
+  if (ui.tab === "pipeline") ui.tab = "candidaturas";
+  if (!["inicio", "pesquisar", "vagas", "vaga", "candidaturas", "cv", "perfil"].includes(ui.tab)) ui.tab = "inicio";
 } catch (e) { /* sem armazenamento */ }
 export function guardarUi() {
   try { const { rascunhoPerfil, rascunhoCv, ...resto } = ui; localStorage.setItem("jobs:ui", JSON.stringify(resto)); } catch (e) { /* ignorar */ }
@@ -114,6 +117,14 @@ const ICONES = {
   eye: '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>',
   globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
   more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  star: '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>',
+  chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  compass: '<path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/><circle cx="12" cy="12" r="10"/>',
+  bulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+  checks: '<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/>',
 };
 
 export function icone(nome, tamanho) {
@@ -222,3 +233,34 @@ export const FASES = {
   "Rejeitado": { cor: "#cf4436", ic: "xCircle", curto: "Rejeitado" },
   "Descartada": { cor: "#b8bcc3", ic: "archive", curto: "Descartada" },
 };
+
+/** Bandeira e nome do país (ex.: "🇱🇺 Luxemburgo"). */
+export function rotuloPais(cc) {
+  const p = PAISES[cc];
+  return p ? `${p.bandeira} ${p.nome}` : "País por identificar";
+}
+
+/** Seletor de mercado: Todos | Portugal | Internacional (guardado por dispositivo). */
+export function seletorMercado(aoMudar) {
+  const op = [["todos", "Todos"], ["portugal", "🇵🇹 Portugal"], ["internacional", "🌍 Internacional"]];
+  return el("div", { class: "seg seg-mercado", role: "tablist", "aria-label": "Mercado" }, op.map(([k, t]) =>
+    el("button", { class: ui.mercado === k ? "active" : "", role: "tab", "aria-selected": ui.mercado === k ? "true" : "false", text: t,
+      onclick: () => { ui.mercado = k; guardarUi(); (aoMudar || render)(); } })));
+}
+
+/** Segmentos genéricos (separadores dentro de um ecrã). */
+export function separadores(opcoes, atual, aoEscolher) {
+  return el("div", { class: "seg", role: "tablist" }, opcoes.map(([k, t]) =>
+    el("button", { class: atual === k ? "active" : "", role: "tab", "aria-selected": atual === k ? "true" : "false", text: t, onclick: () => aoEscolher(k) })));
+}
+
+/** Copia texto para a área de transferência, com confirmação. */
+export async function copiar(texto, rotulo = "Copiado") {
+  try { await navigator.clipboard.writeText(texto); toast(rotulo); }
+  catch (e) { toast("Não foi possível copiar automaticamente. Selecione o texto e copie à mão.", 4000); }
+}
+
+export const percent = (x) => (x == null ? "—" : `${Math.round(x * 100)}%`);
+
+/** "1 candidatura", "3 candidaturas". */
+export const plural = (n, palavra, plur) => `${n} ${n === 1 ? palavra : plur || palavra + "s"}`;

@@ -2,7 +2,13 @@
    No PC as vagas arrastam-se entre colunas (só para fases permitidas); no telemóvel desliza-se entre colunas. */
 import * as dados from "../dados.js";
 import * as tracker from "../tracker.js";
-import { avatar, botao, card, cfg, dataCurta, download, el, estado, FASES, gauge, icone, irPara, mut, toast, verificar } from "./comum.js";
+import * as entrevistas from "../entrevistas.js";
+import { plural } from "./comum.js";
+import { fila } from "../kit.js";
+import { noMercado } from "../paises.js";
+import { corpoAnalise } from "./analise.js";
+import { cartaoEntrevista } from "./candidatura.js";
+import { avatar, botao, card, cfg, dataCurta, download, el, estado, FASES, gauge, guardarUi, icone, irPara, mut, render, rotuloPais, seletorMercado, separadores, toast, ui, vazio, verificar } from "./comum.js";
 
 // Ordem natural do quadro (como nos trackers Kanban): do interesse à decisão.
 const ORDEM_QUADRO = [tracker.POR_CANDIDATAR, tracker.CANDIDATADO, tracker.ENTREVISTA, tracker.OFERTA, tracker.REJEITADO, tracker.DESCARTADA];
@@ -49,7 +55,7 @@ function kcard(v) {
   const atraso = v.data_followup && v.data_followup < UI.todayISO() && ["Candidatado", "Entrevista"].includes(v.estado);
   const c = el("div", { class: "kcard", draggable: "true", onclick: () => folhaEstado(v) }, [
     el("div", { class: "row", style: "align-items:flex-start" }, [avatar(v.empresa || v.cargo, "sm"),
-      el("div", { class: "grow" }, [el("div", { class: "t", text: v.cargo }), el("div", { class: "m truncate", text: v.empresa || "—" })]),
+      el("div", { class: "grow" }, [el("div", { class: "t", text: v.cargo }), el("div", { class: "m truncate", text: `${v.empresa || "—"}${v.pais ? " · " + v.pais : ""}` })]),
       gauge(v.pontuacao_global, { tam: 30, preliminar: v.preliminar })]),
     el("div", { class: "f" }, [
       atraso ? el("span", { class: "chip warn", style: "height:20px" }, [icone("bell"), "follow-up"])
@@ -80,35 +86,57 @@ function coluna(estadoFase, vagas) {
   return col;
 }
 
-export function vistaPipeline() {
-  const e = estado(), c = cfg();
-  const m = tracker.metricas(e, c);
-  const atraso = tracker.followupsEmAtraso(e);
-  const vagas = dados.listarVagas(e);
+function quadro(e, c) {
+  const atraso = tracker.followupsEmAtraso(e).filter((v) => noMercado(v, ui.mercado));
+  const vagas = dados.listarVagas(e).filter((v) => noMercado(v, ui.mercado));
   const porFase = (s) => vagas.filter((v) => v.estado === s).sort((a, b) => String(b.data_candidatura || b.data_recolha).localeCompare(String(a.data_candidatura || a.data_recolha)));
-  const kpi = (ic, k, v, d) => el("div", { class: "kpi" }, [el("div", { class: "k" }, [icone(ic), k]), el("div", { class: "v", text: v }), d ? el("div", { class: "d", text: d }) : null]);
-  const contagens = (obj) => { const ent = Object.entries(obj).sort((a, b) => b[1] - a[1]); return ent.length ? el("div", { class: "list" }, ent.map(([k, n]) => el("div", { class: "item" }, [el("span", { class: "grow small", text: k }), el("b", { class: "num", text: n })]))) : el("div", { class: "empty", text: "Ainda sem entrevistas." }); };
-
-  const corpo = el("div", { class: "stack" }, [
-    el("div", { class: "kpis" }, [
-      kpi("send", "Candidaturas", m.candidaturas, `${m.aguardam_resposta} a aguardar`),
-      kpi("trend", "Taxa de resposta", m.taxa_resposta == null ? "—" : Math.round(m.taxa_resposta * 100) + "%", "das candidaturas enviadas"),
-      kpi("chat", "Entrevistas", m.entrevistas, `${m.por_estado.Oferta} oferta(s)`),
-      kpi("bell", "Follow-ups em atraso", m.followups_em_atraso, atraso.length ? "toque num cartão para atualizar" : "tudo em dia"),
-    ]),
+  return el("div", { class: "stack" }, [
     atraso.length ? el("div", { class: "card warn" }, [el("div", { class: "card-h", style: "margin-bottom:6px" }, [icone("bell"), el("h3", { text: "Follow-ups em atraso" })]),
       ...atraso.map((v) => el("div", { class: "item click", onclick: () => folhaEstado(v) }, [avatar(v.empresa || v.cargo, "sm"), el("div", { class: "grow" }, [el("div", { class: "t", text: v.cargo }), el("div", { class: "s", text: `${v.empresa} · previsto ${dataCurta(v.data_followup)}` })]), icone("right")]))]) : null,
+    el("p", { class: "tiny faint only-desktop", text: "Arraste os cartões entre colunas para mudar de fase. Toque num cartão para notas, contacto e follow-up." }),
     el("div", { class: "kanban" }, ORDEM_QUADRO.map((s) => coluna(s, porFase(s)))),
-    el("div", { class: "bento", style: "grid-template-columns:repeat(auto-fit,minmax(260px,1fr))" }, [
-      card("Entrevistas por fonte", [contagens(m.entrevistas_por_fonte)], { icone: "globe" }),
-      card("Entrevistas por tipo de vaga", [contagens(m.entrevistas_por_tipo)], { icone: "layers" }),
-    ]),
   ].filter(Boolean));
+}
 
+function filaCandidaturas(e) {
+  const lista = fila(e, { mercado: ui.mercado });
+  if (!lista.length) return el("div", { class: "card" }, [vazio("send", "Nada por candidatar", "As vagas que guardar aparecem aqui, das mais prontas e compatíveis para as menos.", [botao("Pesquisar vagas", () => irPara("pesquisar"), "btn btn-primary", { icone: "compass" })])]);
+  return el("div", { class: "stack" }, [
+    el("p", { class: "tiny faint", text: "Para cada vaga: cole a descrição completa, gere e aprove o CV, e use o kit para se candidatar em poucos minutos." }),
+    el("div", { class: "card flush" }, [el("div", { class: "jobs" }, lista.map(({ vaga: v, checklist: ch, prontidao: p }) => el("div", { class: "job", onclick: () => irPara("vaga", { vagaId: v.id, vagaTab: "candidatar" }) }, [
+      avatar(v.empresa || v.cargo),
+      el("div", { class: "grow" }, [
+        el("div", { class: "t", text: v.cargo }), el("div", { class: "m", text: [v.empresa, rotuloPais(v.pais)].filter(Boolean).join(" · ") }),
+        el("div", { class: "row", style: "gap:8px;margin-top:7px" }, [el("div", { class: "progress", style: "height:6px;width:64px;flex:none" }, [el("i", { class: p < 1 ? "warn" : "", style: `width:${Math.round(p * 100)}%` })]),
+          el("span", { class: "tiny faint", text: p >= 1 ? "pronta" : `falta: ${ch.filter((x) => !x.feito && !x.opcional && x.id !== "enviada").map((x) => x.rotulo.split(" ")[0].toLowerCase()).join(", ")}` })]),
+      ]),
+      gauge(v.pontuacao_global, { tam: 42, preliminar: v.preliminar }),
+    ])))]),
+  ]);
+}
+
+function listaEntrevistas(e) {
+  const { proximas, passadas } = entrevistas.todas({ vagas: e.vagas.filter((v) => noMercado(v, ui.mercado)) });
+  const bloco = (titulo, lista, ic, vazioTxt) => card(titulo, lista.length ? [el("div", { class: "stack-sm" }, lista.map((x) => cartaoEntrevista(x, x.vaga, { comVaga: true })))] : [el("div", { class: "empty", text: vazioTxt })], { icone: ic, sub: lista.length ? `${lista.length}` : "" });
+  return el("div", { class: "stack" }, [
+    bloco("Próximas entrevistas", proximas, "calendar", "Sem entrevistas marcadas."),
+    bloco("Entrevistas passadas", passadas, "chat", "Ainda sem entrevistas. Registe-as na vaga (separador Entrevistas)."),
+  ]);
+}
+
+export function vistaCandidaturas() {
+  const e = estado(), c = cfg();
+  const tab = ["fila", "quadro", "entrevistas", "analise"].includes(ui.candTab) ? ui.candTab : "fila";
+  const nFila = fila(e, { mercado: ui.mercado }).length;
+  const nProx = entrevistas.todas({ vagas: e.vagas.filter((v) => noMercado(v, ui.mercado)) }).proximas.length;
+  const tabs = separadores([["fila", `A candidatar${nFila ? ` (${nFila})` : ""}`], ["quadro", "Quadro"], ["entrevistas", `Entrevistas${nProx ? ` (${nProx})` : ""}`], ["analise", "Análise"]],
+    tab, (k) => { ui.candTab = k; guardarUi(); render(); });
+  const conteudo = tab === "quadro" ? quadro(e, c) : tab === "entrevistas" ? listaEntrevistas(e) : tab === "analise" ? corpoAnalise() : filaCandidaturas(e);
   const exportar = () => download(new Blob([tracker.exportarCsv(e, c)], { type: "text/csv;charset=utf-8" }), `candidaturas_${UI.todayISO()}.csv`);
+  const m = tracker.metricas(e, c);
   return {
-    titulo: "Pipeline", sub: `${m.candidaturas} candidaturas · ${m.total_vagas} vagas`,
+    titulo: "Candidaturas", sub: `${plural(m.candidaturas, "candidatura")} · ${m.entrevistas} com entrevista · ${plural(m.por_estado.Oferta, "oferta")}`,
     acoes: [botao("Exportar CSV", exportar, "btn btn-sm only-desktop", { icone: "download" }), botao("", exportar, "btn btn-icon btn-ghost only-mobile", { icone: "download", title: "Exportar CSV (Power BI)", "aria-label": "Exportar CSV" })],
-    corpo,
+    corpo: el("div", { class: "stack" }, [el("div", { class: "row wrap-row" }, [seletorMercado(), tabs]), conteudo]),
   };
 }

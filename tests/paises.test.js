@@ -60,3 +60,9 @@ test("a vaga guarda o país ao ser inserida", () => {
   dados.atualizarVaga(e, id, { pais: "BE" });
   assert.equal(dados.listarVagas(e)[0].pais, "BE");
 });
+
+test("vagas antigas (sem país) recebem o país ao carregar", () => {
+  const antigo = { vagas: [{ id: "x", cargo: "A", localizacao: "Genève", link_original: null }] };
+  dados.garantirEstrutura(antigo);
+  assert.equal(antigo.vagas[0].pais, "CH");
+});

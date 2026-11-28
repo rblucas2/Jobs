@@ -88,3 +88,5 @@ export function exportarCsv(estado, cfg) {
   }
   return "﻿" + linhas.join("\r\n") + "\r\n";
 }
+
+export const somarDiasISO = somarDias;

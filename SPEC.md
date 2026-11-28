@@ -225,3 +225,17 @@ procura-emprego/
 | `perfil_base_vN.yaml` | Versões do perfil na app, com editor por formulário e IDs estáveis | Mesmas regras: só a versão validada é usada; a validada é imutável |
 | `logs/emails_nao_reconhecidos.log` | Lista “E-mails não reconhecidos” no ecrã Vagas | Nunca falha em silêncio |
 | `config.yaml` | Definições na app (sincronizadas) | Mesmos parâmetros e valores por defeito |
+
+## Extensões (28/11/2026)
+
+Pedidas pelo Rodrigo depois da primeira versão:
+
+| Pedido | Como foi feito | Limites |
+|---|---|---|
+| Pesquisar vagas no LinkedIn e noutras plataformas | Ecrã Pesquisar: links de pesquisa prontos por plataforma e país; pesquisa automática pela API oficial do Jooble (chave gratuita) | O LinkedIn não tem API pública e proíbe recolha automática: entra por alertas de e-mail e links (mantém o princípio 2) |
+| Escolher as áreas da procura | Áreas de interesse editáveis (com sinónimos), usadas na pesquisa, na pontuação e na análise | — |
+| Parte só com Portugal e parte internacional (BE, LU, NL, DE, DK, CH) | Mercados com deteção do país; seletor em Vagas, Candidaturas e Análise; bloco por mercado no Início | Deteção por localização ou domínio; corrigível à mão |
+| Visão das candidaturas, entrevistas e notas | Entrevistas por vaga (rondas, notas, perguntas, avaliação, resultado); histórico de fases; notas gerais | — |
+| Taxas de sucesso e métricas | Ecrã Análise (funil, taxas, tempos, semanas, cortes, sem resposta, meta semanal) | Indicativas com poucas candidaturas |
+| Fazer as candidaturas | Kit de candidatura: link, CV/carta aprovados, respostas para copiar, checklist, fila | Submissão continua manual (princípio da especificação; as plataformas não permitem automação) |
+| Preparar entrevistas | Separador Preparação com apresentação, perguntas comportamentais, técnicas, por requisito e por lacuna, perguntas a fazer e notas de treino | Respostas sugeridas só com factos do perfil-base |

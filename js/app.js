@@ -5,20 +5,24 @@ import { vistaCv } from "./ecras/cv.js";
 import { abrirDefinicoes } from "./ecras/definicoes.js";
 import { vistaInicio } from "./ecras/inicio.js";
 import { vistaPerfil } from "./ecras/perfil.js";
-import { vistaPipeline } from "./ecras/pipeline.js";
+import { vistaPesquisar } from "./ecras/pesquisar.js";
+import { vistaCandidaturas } from "./ecras/pipeline.js";
 import { vistaVaga } from "./ecras/vaga.js";
 import { listaVagas, vistaVagas } from "./ecras/vagas.js";
 import * as dados from "./dados.js";
+import { noMercado } from "./paises.js";
 import { followupsEmAtraso } from "./tracker.js";
 
 const NAV = [
   { id: "inicio", rotulo: "Início", ic: "home" },
+  { id: "pesquisar", rotulo: "Pesquisar", ic: "compass" },
   { id: "vagas", rotulo: "Vagas", ic: "briefcase", tambem: ["vaga"] },
-  { id: "pipeline", rotulo: "Pipeline", ic: "kanban" },
-  { id: "cv", rotulo: "CV", ic: "file" },
+  { id: "candidaturas", rotulo: "Candidaturas", ic: "kanban", ativo: () => ui.tab === "candidaturas" && ui.candTab !== "analise" },
+  { id: "analise", rotulo: "Análise", ic: "chart", soPC: true, destino: () => ({ tab: "candidaturas", candTab: "analise" }), ativo: () => ui.tab === "candidaturas" && ui.candTab === "analise" },
+  { id: "cv", rotulo: "Documentos", ic: "file", soPC: true },
   { id: "perfil", rotulo: "Perfil", ic: "user" },
 ];
-const VISTAS = { inicio: vistaInicio, vagas: vistaVagas, vaga: vistaVaga, pipeline: vistaPipeline, cv: vistaCv, perfil: vistaPerfil };
+const VISTAS = { inicio: vistaInicio, pesquisar: vistaPesquisar, vagas: vistaVagas, vaga: vistaVaga, candidaturas: vistaCandidaturas, cv: vistaCv, perfil: vistaPerfil };
 
 function aplicarTema() {
   const pref = Store.get("sys").theme || "auto";
@@ -37,11 +41,15 @@ async function instalar() {
 }
 const definicoes = () => abrirDefinicoes(aplicarTema, instalar);
 
-function ir(tab) { ui.tab = tab; ui.rascunhoCv = null; guardarUi(); render(); window.scrollTo(0, 0); }
+function ir(it) {
+  const destino = it.destino ? it.destino() : { tab: it.id };
+  if (it.id === "candidaturas" && ui.candTab === "analise") destino.candTab = "fila";
+  Object.assign(ui, destino, { rascunhoCv: null }); guardarUi(); render(); window.scrollTo(0, 0);
+}
 
 function contagens() {
   const e = estado();
-  return { pipeline: followupsEmAtraso(e).length, cv: dados.listarCvs(e, { estado: "rascunho" }).length, vagas: dados.pendentesNaoReconhecidos(e).length };
+  return { candidaturas: followupsEmAtraso(e).length, cv: dados.listarCvs(e, { estado: "rascunho" }).length, vagas: dados.pendentesNaoReconhecidos(e).length };
 }
 
 const syncEstado = { off: ["Só neste dispositivo", "var(--ink-3)"], ready: ["Sincronizado", "var(--good)"], syncing: ["A sincronizar…", "var(--info)"], error: ["Erro de sincronização", "var(--bad)"] };
@@ -49,11 +57,11 @@ const syncPill = () => { const [t, cor] = syncEstado[Sync.status] || syncEstado.
 
 function desenharNavegacao() {
   const n = contagens();
-  const ativo = (it) => it.id === ui.tab || (it.tambem || []).includes(ui.tab);
+  const ativo = (it) => (it.ativo ? it.ativo() : it.id === ui.tab || (it.tambem || []).includes(ui.tab));
   const badge = (it) => (n[it.id] ? el("span", { class: "badge", text: n[it.id] }) : null);
-  const link = (it) => el("a", { href: "#" + it.id, class: ativo(it) ? "on" : "", "aria-current": ativo(it) ? "page" : null, onclick: (e) => { e.preventDefault(); ir(it.id); } }, [icone(it.ic), el("span", { text: it.rotulo }), badge(it)]);
+  const link = (it) => el("a", { href: "#" + it.id, class: ativo(it) ? "on" : "", "aria-current": ativo(it) ? "page" : null, onclick: (e) => { e.preventDefault(); ir(it); } }, [icone(it.ic), el("span", { text: it.rotulo }), badge(it)]);
 
-  document.getElementById("tabbar").replaceChildren(...NAV.map(link));
+  document.getElementById("tabbar").replaceChildren(...NAV.filter((it) => !it.soPC).map(link));
   document.getElementById("sidebar").replaceChildren(
     el("div", { class: "brand" }, [el("div", { class: "mark" }, [icone("briefcase")]), el("div", {}, [el("b", { text: "Emprego" }), el("span", { text: "Procura de emprego" })])]),
     el("nav", { class: "nav" }, NAV.map(link)),
@@ -83,7 +91,7 @@ function render() {
     if (ecraLargo() && (ui.tab === "vagas" || ui.tab === "vaga")) {
       const base = vistaVagas();
       if (ui.tab === "vagas" && !ui.vagaId) {
-        const primeira = dados.listarVagas(estado()).find((x) => x.estado !== "Descartada");
+        const primeira = dados.listarVagas(estado()).find((x) => x.estado !== "Descartada" && noMercado(x, ui.mercado));
         if (primeira) ui.vagaId = primeira.id;
       }
       const detalhe = vistaVaga();

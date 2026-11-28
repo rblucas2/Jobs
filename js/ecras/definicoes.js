@@ -48,7 +48,7 @@ export function abrirDefinicoes(aplicarTema, instalar) {
 
   // Alvos e grelha
   const areas = UI.field("Áreas-alvo (uma por linha; sinónimos com |)", { type: "textarea", rows: 3, value: c.areas_alvo.join("\n") });
-  const locs = UI.field("Localizações-alvo (uma por linha; sinónimos com |)", { type: "textarea", rows: 3, value: c.localizacoes_alvo.join("\n") });
+  const locs = UI.field("Localizações-alvo adicionais (os mercados e cidades escolhem-se no ecrã Pesquisar)", { type: "textarea", rows: 3, value: c.localizacoes_alvo.join("\n") });
   const remoto = el("input", { type: "checkbox", checked: !!c.aceita_remoto });
   const pesos = Object.fromEntries(DIMENSOES.map((d) => [d, UI.field(NOMES_DIMENSOES[d], { type: "number", value: c.compatibilidade.pesos[d], min: 0, max: 100 })]));
   const limite = UI.field("Limite com requisito eliminatório em falta", { type: "number", value: c.compatibilidade.limite_eliminatoria, min: 0, max: 100 });
@@ -67,6 +67,20 @@ export function abrirDefinicoes(aplicarTema, instalar) {
   const dias = UI.field("Dias até ao follow-up", { type: "number", value: c.tracker.dias_followup, min: 1, max: 90 });
   const sep = UI.field("Separador do CSV", { type: "select", value: c.exportacao.separador_csv, options: [{ value: ";", label: "; (Excel/Power BI em português)" }, { value: ",", label: ", (inglês)" }] });
 
+  // Pesquisa e candidaturas
+  const joobleChave = UI.field("Chave da API do Jooble", { value: c.pesquisa.jooble_chave || "", placeholder: "gratuita em jooble.org/api/about" });
+  const joobleEndpoint = UI.field("Endereço da API do Jooble", { value: c.pesquisa.jooble_endpoint || "https://jooble.org/api/" });
+  const meta = UI.field("Meta de candidaturas por semana", { type: "number", value: c.pesquisa.meta_semanal, min: 0, max: 50 });
+  const cand = c.candidatura;
+  const fc = {
+    pretensao_salarial: UI.field("Pretensão salarial", { value: cand.pretensao_salarial, placeholder: "ex.: 38 000 € brutos/ano (PT) · 65 000 € (LU)" }),
+    disponibilidade: UI.field("Disponibilidade", { value: cand.disponibilidade, placeholder: "ex.: 30 dias de pré-aviso" }),
+    autorizacao_trabalho: UI.field("Autorização de trabalho", { value: cand.autorizacao_trabalho }),
+    mobilidade: UI.field("Mobilidade", { value: cand.mobilidade, placeholder: "ex.: disponível para mudar para o Luxemburgo" }),
+    carta_conducao: UI.field("Carta de condução", { value: cand.carta_conducao, placeholder: "ex.: Sim, categoria B" }),
+    nota_motivacao: UI.field("Motivação (texto-base, em palavras suas)", { type: "textarea", rows: 3, value: cand.nota_motivacao }),
+  };
+
   const gravarTudo = () => {
     const soma = DIMENSOES.reduce((a, d) => a + Number(pesos[d].input.value || 0), 0);
     if (soma <= 0) throw new Error("A soma dos pesos tem de ser positiva.");
@@ -82,6 +96,10 @@ export function abrirDefinicoes(aplicarTema, instalar) {
       Object.assign(cc.cv, { idioma: idioma.input.value, max_pontos_por_experiencia: Number(maxPontos.input.value || 5) });
       Object.assign(cc.carta, { abertura: abertura.input.value, fecho: fecho.input.value });
       cc.tracker.dias_followup = Number(dias.input.value || 10);
+      cc.pesquisa.jooble_chave = joobleChave.input.value.trim();
+      cc.pesquisa.jooble_endpoint = joobleEndpoint.input.value.trim() || "https://jooble.org/api/";
+      cc.pesquisa.meta_semanal = Number(meta.input.value || 0);
+      for (const k of Object.keys(fc)) cc.candidatura[k] = fc[k].input.value.trim();
       cc.exportacao.separador_csv = sep.input.value;
     });
     toast("Definições gravadas ✓" + (soma !== 100 ? ` (pesos somam ${soma}; são normalizados)` : ""), 3500);
@@ -145,6 +163,12 @@ export function abrirDefinicoes(aplicarTema, instalar) {
         nota("Pode repetir sempre que mudar os remetentes: não cria duplicados. Os alertas novos vão diretos para Vagas/* sem passar pela caixa de entrada.")]);
     }, "btn btn-block"),
 
+    titulo("Pesquisa de vagas"),
+    nota("As áreas, os mercados (Portugal / Internacional), os países e o período escolhem-se no ecrã Pesquisar."),
+    joobleChave, joobleEndpoint, meta,
+    titulo("Dados para as candidaturas"),
+    nota("Usados nas respostas rápidas do kit de candidatura. Escreva-os com as suas palavras; a app só os copia."),
+    ...Object.values(fc),
     titulo("Alvos"), areas, locs,
     el("label", { class: "check" }, [remoto, el("span", { text: "Aceito trabalho remoto" })]),
     titulo("Grelha de compatibilidade"),

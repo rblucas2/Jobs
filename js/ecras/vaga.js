@@ -5,14 +5,17 @@ import { NOMES_DIMENSOES, pesosNormalizados } from "../config.js";
 import { criarRascunho } from "../cv.js";
 import * as dados from "../dados.js";
 import { indexar, perfilValidado } from "../perfil.js";
+import { PAISES } from "../paises.js";
 import * as tracker from "../tracker.js";
-import { avatar, botao, card, cfg, chip, dataCurta, el, estado, FASES, gauge, icone, irPara, mut, mutAsync, toast, tomScore, ui, vazio, verificar } from "./comum.js";
+import { avatar, botao, card, cfg, chip, dataCurta, el, estado, FASES, gauge, guardarUi, icone, irPara, mut, mutAsync, render, rotuloPais, separadores, toast, tomScore, ui, vazio, verificar } from "./comum.js";
+import { entrevistasVaga, kitVaga, preparacaoVaga } from "./candidatura.js";
 import { folhaEstado } from "./pipeline.js";
 
 function folhaEditar(v) {
-  const f = { cargo: UI.field("Cargo", { value: v.cargo }), empresa: UI.field("Empresa", { value: v.empresa }), local: UI.field("Localização", { value: v.localizacao }) };
-  const s = UI.sheet("Editar vaga", [f.cargo, el("div", { class: "grid-2" }, [f.empresa, f.local]),
-    botao("Guardar", () => { mut((st) => dados.atualizarVaga(st, v.id, { cargo: f.cargo.input.value.trim() || v.cargo, empresa: f.empresa.input.value.trim(), localizacao: f.local.input.value.trim() })); s.close(); }, "btn btn-primary btn-block btn-lg"),
+  const f = { cargo: UI.field("Cargo", { value: v.cargo }), empresa: UI.field("Empresa", { value: v.empresa }), local: UI.field("Localização", { value: v.localizacao }),
+    pais: UI.field("País", { type: "select", value: v.pais || "", options: [{ value: "", label: "Por identificar" }, ...Object.entries(PAISES).map(([cc, p]) => ({ value: cc, label: `${p.bandeira} ${p.nome}` }))] }) };
+  const s = UI.sheet("Editar vaga", [f.cargo, el("div", { class: "grid-2" }, [f.empresa, f.local]), f.pais,
+    botao("Guardar", () => { mut((st) => dados.atualizarVaga(st, v.id, { cargo: f.cargo.input.value.trim() || v.cargo, empresa: f.empresa.input.value.trim(), localizacao: f.local.input.value.trim(), pais: f.pais.input.value || null })); s.close(); }, "btn btn-primary btn-block btn-lg"),
     botao("Apagar vaga", async () => {
       if (!(await UI.confirm("Apagar esta vaga, as análises e os CVs dela?", { ok: "Apagar", danger: true }))) return;
       mut((st) => dados.apagarVaga(st, v.id)); s.close(); irPara("vagas", { vagaId: null });
@@ -71,6 +74,7 @@ export function vistaVaga() {
       avatar(v.empresa || v.cargo, "lg"),
       el("div", { class: "grow" }, [el("h2", { text: v.cargo }), el("div", { class: "co", text: v.empresa || "Empresa por identificar" }),
         el("div", { class: "meta", style: "margin-top:8px" }, [
+          el("span", {}, [rotuloPais(v.pais)]),
           v.localizacao ? el("span", {}, [icone("pin"), v.localizacao]) : null,
           el("span", {}, [icone("globe"), v.fonte]),
           v.data_publicacao ? el("span", {}, [icone("calendar"), dataCurta(v.data_publicacao)]) : null,
@@ -137,8 +141,17 @@ export function vistaVaga() {
     botao("Estado", () => folhaEstado(v), "btn", { icone: "kanban" }),
   ]);
 
+  const n = (v.entrevistas || []).length;
+  const tabs = separadores([["resumo", "Resumo"], ["candidatar", "Candidatar"], ["entrevistas", n ? `Entrevistas (${n})` : "Entrevistas"], ["preparacao", "Preparação"]],
+    ui.vagaTab, (k) => { ui.vagaTab = k; guardarUi(); render(); });
+  let conteudo;
+  if (ui.vagaTab === "candidatar") conteudo = [kitVaga(v)];
+  else if (ui.vagaTab === "entrevistas") conteudo = [entrevistasVaga(v)];
+  else if (ui.vagaTab === "preparacao") conteudo = [preparacaoVaga(v)];
+  else conteudo = [compat, reqs, descricao, documentos, barra];
+
   return {
     titulo: v.empresa || "Vaga", sub: v.cargo, voltar: () => irPara("vagas"),
-    corpo: el("div", { class: "stack" }, [cabecalho, compat, reqs, descricao, documentos, barra].filter(Boolean)),
+    corpo: el("div", { class: "stack" }, [cabecalho, tabs, ...conteudo].filter(Boolean)),
   };
 }

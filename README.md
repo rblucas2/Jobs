@@ -72,16 +72,70 @@ ollama pull qwen3:8b            # ou outro modelo de 7–8B; confirme o mais rec
 Depois: ⚙︎ → Modelo local → ativar → **Testar ligação**. O browser pode pedir autorização para aceder a
 dispositivos na rede local.
 
+## Portugal e Internacional
+
+A app separa dois mercados: **Portugal** e **Internacional** (Bélgica, Luxemburgo, Países Baixos,
+Alemanha, Dinamarca e Suíça). O país de cada vaga é detetado pela localização (nome do país ou da
+cidade, em várias línguas) ou pelo domínio do link, e pode ser corrigido à mão. O seletor
+*Todos · Portugal · Internacional* aparece nas Vagas, nas Candidaturas e na Análise, e o Início tem
+um bloco com os números de cada mercado. Em Portugal contam as cidades escolhidas (por defeito Lisboa
+e Porto); no internacional, os países que ativar.
+
+## Pesquisar vagas
+
+No ecrã **Pesquisar** escolhe as **áreas de interesse** (com sinónimos, ex.: `Valuation|Avaliação`),
+o mercado, os países ou cidades, o período (24 h, semana, mês) e palavras a excluir (ex.: estágio).
+
+- **Links de pesquisa prontos:** um botão por plataforma e país, com a pesquisa já feita: LinkedIn,
+  Indeed, Google Jobs, Big 4 e plataformas nacionais (Net-Empregos, Jobs.lu, StepStone, jobs.ch,
+  Jobindex, EURES…). É o utilizador que navega, por isso respeita os termos de cada site. Guarde as
+  pesquisas como alertas no LinkedIn e no Indeed: os anúncios novos entram pela recolha do Gmail.
+- **Pesquisa automática (Jooble):** com uma chave gratuita da API oficial do Jooble
+  ([jooble.org/api/about](https://jooble.org/api/about)), a app procura vagas das suas áreas em cada
+  país e mostra-as para escolher quais adicionar (com deduplicação e pontuação).
+- **LinkedIn:** não tem API pública de pesquisa e proíbe recolha automática; por isso as vagas do
+  LinkedIn entram pelos alertas de e-mail ou pelos links.
+
+## Candidatar-se (kit de candidatura)
+
+A app **não submete candidaturas**: o LinkedIn, o Indeed e os sites das empresas não permitem que
+outra aplicação o faça, exigem a sua conta e podem restringir contas que usem automação. Em vez disso,
+cada vaga tem um separador **Candidatar** com tudo pronto: o link para a candidatura (ou uma pesquisa
+pela vaga, se o link faltar), o CV e a carta aprovados, **respostas para copiar** para os campos do
+formulário (nome, contactos, cargo atual, anos de experiência, formação, línguas, competências,
+pretensão salarial, disponibilidade, autorização de trabalho…), uma checklist e o botão
+*Já me candidatei*. O ecrã **Candidaturas → A candidatar** ordena as vagas por prontidão e compatibilidade.
+
+## Entrevistas e preparação
+
+- **Entrevistas:** em cada vaga registe as rondas (data, hora, tipo, formato, entrevistadores, perguntas
+  que fizeram, notas, como correu de 1 a 5, próximo passo e resultado). Registar uma entrevista passa a
+  vaga para a fase *Entrevista*. **Candidaturas → Entrevistas** mostra as próximas e as passadas.
+- **Preparação:** apresentação (“fale-me de si”) montada com frases do seu perfil-base; perguntas
+  comportamentais; perguntas técnicas da área (Transaction Services, Valuation, M&A, Auditoria, FP&A,
+  Contabilidade/IFRS); perguntas sobre cada requisito que cumpre, com a evidência do perfil; perguntas
+  sobre cada lacuna, com dicas para uma resposta honesta; perguntas para fazer ao entrevistador; links
+  para pesquisar a empresa; e a checklist do dia. Pode escrever a sua resposta a cada pergunta e
+  marcá-la como treinada. Vagas internacionais são preparadas em inglês.
+
+## Análise
+
+**Candidaturas → Análise** (ou *Análise* na barra lateral do PC), por mercado e período: funil (vagas →
+candidaturas → respostas → entrevistas → ofertas) com a conversão de cada etapa; taxas de resposta,
+entrevista, oferta e rejeição; tempo mediano até à resposta e até à entrevista; candidaturas por semana
+e meta semanal; resultados por mercado, país, fonte, área e faixa de pontuação (para ver se as vagas
+mais compatíveis dão, de facto, mais entrevistas); entrevistas por tipo e avaliação média; e as
+candidaturas sem resposta há mais de 3 semanas. O CSV para o Power BI continua em *Exportar CSV*.
+
 ## Fluxo diário (≈15 min)
 
-1. Os alertas chegam ao Gmail e o filtro envia-os para `Vagas/*`, fora da caixa de entrada.
-2. **Início** ou **Vagas** → *Recolher do Gmail*: lê, deduplica, guarda e pontua (preliminar = anel tracejado).
-3. Numa vaga de interesse, **Vaga** → cole a descrição completa → *Guardar e analisar*.
-4. *Gerar CV adaptado* → **CV**: original vs. adaptado, origem de cada ponto, pontos não verificados
-   bloqueados. Edite, confirme e aprove; descarregue o Word ou o PDF.
-5. Candidate-se **manualmente** na plataforma.
-6. **Pipeline** → arraste a vaga para *Candidatado* (ou toque no cartão); o follow-up fica agendado (10 dias por defeito). Exporte o CSV
-   para o Power BI quando quiser.
+1. **Pesquisar** (links ou Jooble) e/ou **Recolher do Gmail** os alertas.
+2. **Vagas**: a lista vem ordenada pela compatibilidade; filtre por Portugal ou Internacional.
+3. Numa vaga de interesse, cole a descrição completa → *Guardar e analisar*.
+4. *Gerar CV adaptado* → reveja e aprove (pontos sem origem no perfil ficam bloqueados).
+5. Separador **Candidatar**: abra o link, use o CV e as respostas prontas, submeta e carregue em *Já me candidatei*.
+6. Quando houver entrevista: registe-a e prepare-se no separador **Preparação**; depois, notas.
+7. **Candidaturas** e **Análise** para acompanhar follow-ups e taxas de sucesso.
 
 ## Como a app garante dados reais no CV
 
@@ -110,7 +164,7 @@ no perfil conta como não cumprido.
 
 ```bash
 npm install     # só para os testes (linkedom e docx)
-npm test        # 92 testes, sem rede
+npm test        # 111 testes, sem rede
 ```
 
 Cobrem o validador do M4 (incluindo um teste de propriedade que insere números aleatórios em todos os
@@ -124,6 +178,14 @@ Correm também automaticamente no GitHub a cada envio (`.github/workflows/testes
   e-mails não reconhecidos aparecem na lista de Vagas; padrões novos acrescentam-se nas Definições.
 - **O caminho com Ollama foi testado com respostas simuladas**, não com um modelo real.
 - As áreas e localizações-alvo são os exemplos da especificação: confirme-as nas Definições.
+- **Jooble:** testado só com respostas simuladas (sem chave real). Falta confirmar com a sua chave que a
+  API aceita pedidos diretos do browser (CORS); se não aceitar, a app mostra o erro e os links de
+  pesquisa continuam a funcionar.
+- **Links de pesquisa:** os do LinkedIn, Indeed, Google Jobs, jobs.ch e Jobindex abrem a pesquisa no
+  próprio site; para os sites cujo endereço de pesquisa muda com frequência, a pesquisa é feita pelo
+  Google dentro desse site (marcados com “· G”).
+- **Perguntas técnicas:** bancos de perguntas genéricos por área; não substituem a preparação
+  específica para cada empresa.
 
 ## Estrutura
 
@@ -131,8 +193,8 @@ Correm também automaticamente no GitHub a cada envio (`.github/workflows/testes
 index.html  manifest.webmanifest  sw.js        App, instalação e modo offline
 shared/     ui.js store.js sync.js            Base copiada das apps Vida OS (dados e sincronização)
 css/app.css                                   Sistema de design da app
-js/         config texto perfil parsers dados recolha gmail llm compat validador cv tracker
-js/ecras/   inicio vagas vaga pipeline cv perfil definicoes comum   (ecrãs)
+js/         config texto paises perfil parsers dados recolha gmail pesquisa kit entrevistas preparacao analise llm compat validador cv tracker
+js/ecras/   inicio pesquisar vagas vaga candidatura pipeline analise cv perfil definicoes comum   (ecrãs)
 icons/      jobs.svg + PNG para iPhone/Android
 tests/      node --test (fixtures sintéticas e perfil fictício)
 ```
