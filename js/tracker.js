@@ -35,6 +35,9 @@ export function mudarEstado(estado, cfg, vagaId, novo, { data, cvId, forcar = fa
   if (novo === CANDIDATADO) { campos.data_candidatura = data; campos.data_followup = somarDias(data, Number(cfg.tracker.dias_followup || 10)); }
   if (novo === ENTREVISTA && !v.data_entrevista) campos.data_entrevista = data;
   if ([REJEITADO, OFERTA, DESCARTADA].includes(novo)) campos.data_followup = null;
+  // Primeira resposta da empresa (entrevista, rejeição ou oferta depois de se candidatar): mede o tempo até resposta.
+  if ([ENTREVISTA, REJEITADO, OFERTA].includes(novo) && v.data_candidatura && !v.data_resposta) campos.data_resposta = data;
+  campos.historico = [...(v.historico || []), { de: v.estado, para: novo, data }];
   dados.atualizarCandidatura(estado, vagaId, campos);
 }
 
