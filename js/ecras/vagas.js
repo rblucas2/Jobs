@@ -5,6 +5,7 @@ import * as dados from "../dados.js";
 import * as gmail from "../gmail.js";
 import { perfilValidado } from "../perfil.js";
 import { inserirManual, novoResultado } from "../recolha.js";
+import { folhaColar } from "./importar.js";
 import { noMercado, PAISES } from "../paises.js";
 import * as tracker from "../tracker.js";
 import { avatar, botao, cfg, chip, dataCurta, el, estado, FASES, gauge, guardarUi, icone, irPara, mut, mutAsync, parseHTML, render, rotuloPais, seletorMercado, toast, ui, vazio, verificar } from "./comum.js";
@@ -43,17 +44,22 @@ export async function recolherGmail() {
   if (res.vagas_novas.length) await pontuar(res.vagas_novas);
 }
 
-export function folhaManual() {
-  const f = { cargo: UI.field("Cargo *", { placeholder: "ex.: Analista de Valuation" }), empresa: UI.field("Empresa"), local: UI.field("Localização", { placeholder: "ex.: Lisboa" }),
-    link: UI.field("Link da vaga", { placeholder: "https://… (a app não o abre)" }),
-    desc: UI.field("Descrição da vaga", { type: "textarea", rows: 6, placeholder: "Cole aqui a descrição completa" }) };
+/** Formulário de nova vaga. `pre` traz os campos já lidos (marcador, partilha ou texto colado) para confirmar. */
+export function folhaManual(pre = {}) {
+  if (!pre || pre instanceof Event) pre = {};
+  const f = { cargo: UI.field("Cargo *", { placeholder: "ex.: Analista de Valuation", value: pre.cargo || "" }), empresa: UI.field("Empresa", { value: pre.empresa || "" }),
+    local: UI.field("Localização", { placeholder: "ex.: Lisboa", value: pre.localizacao || "" }),
+    link: UI.field("Link da vaga", { placeholder: "https://… (a app não o abre)", value: pre.link || "" }),
+    desc: UI.field("Descrição da vaga", { type: "textarea", rows: 6, placeholder: "Cole aqui a descrição completa", value: pre.descricao || "" }) };
   const completa = verificar("É a descrição completa");
-  completa.cb.checked = true;
-  const s = UI.sheet("Nova vaga", [
+  completa.cb.checked = pre.descricao_completa ?? true;
+  const s = UI.sheet(pre.titulo || "Nova vaga", [
+    pre.aviso ? el("div", { class: "tiny muted", text: pre.aviso }) : null,
     f.cargo, el("div", { class: "grid-2" }, [f.empresa, f.local]), f.link, f.desc, completa,
     botao("Adicionar vaga", async () => {
       const [id, nova] = mut((st) => inserirManual(st, { cargo: f.cargo.input.value, empresa: f.empresa.input.value, localizacao: f.local.input.value,
-        link: f.link.input.value.trim(), descricao: f.desc.input.value, descricao_completa: completa.cb.checked }));
+        link: f.link.input.value.trim(), descricao: f.desc.input.value, descricao_completa: completa.cb.checked,
+        data_publicacao: pre.data_publicacao, origem: pre.origem || "manual" }));
       s.close();
       if (!nova) { toast("Esta vaga já existia."); irPara("vaga", { vagaId: id }); return; }
       toast("Vaga adicionada");
@@ -127,7 +133,8 @@ export function listaVagas() {
     el("div", { class: "card flush" }, [lista.length ? el("div", { class: "jobs" }, lista.map((v) => linhaVaga(v, v.id === ui.vagaId && ui.tab === "vaga")))
       : todas.length ? el("div", { class: "empty", style: "padding:28px", text: "Nenhuma vaga com estes filtros." })
         : vazio("briefcase", "Ainda não há vagas", "Recolha os alertas do Gmail ou adicione uma vaga à mão.", [
-          botao("Recolher do Gmail", recolherGmail, "btn btn-primary", { icone: "inbox" }), botao("Adicionar vaga", folhaManual, "btn", { icone: "plus" })])]),
+          botao("Recolher do Gmail", recolherGmail, "btn btn-primary", { icone: "inbox" }), botao("Adicionar vaga", folhaManual, "btn", { icone: "plus" }),
+          botao("Importar", folhaColar, "btn", { icone: "download" })])]),
     el("p", { class: "tiny faint center", text: `${lista.length} de ${todas.length} vagas · ordenadas pela compatibilidade` }),
   ].filter(Boolean));
 }
@@ -135,7 +142,8 @@ export function listaVagas() {
 export function vistaVagas() {
   return {
     titulo: "Vagas", sub: "Ordenadas pela compatibilidade com o seu perfil",
-    acoes: [botao("Recolher", recolherGmail, "btn btn-sm only-desktop", { icone: "inbox" }), botao("Nova vaga", folhaManual, "btn btn-sm btn-primary only-desktop", { icone: "plus" }),
+    acoes: [botao("Recolher", recolherGmail, "btn btn-sm only-desktop", { icone: "inbox" }), botao("Importar", folhaColar, "btn btn-sm only-desktop", { icone: "download" }), botao("Nova vaga", folhaManual, "btn btn-sm btn-primary only-desktop", { icone: "plus" }),
+      botao("", folhaColar, "btn btn-icon btn-ghost only-mobile", { icone: "download", title: "Importar vagas", "aria-label": "Importar vagas" }),
       botao("", recolherGmail, "btn btn-icon btn-ghost only-mobile", { icone: "inbox", title: "Recolher do Gmail", "aria-label": "Recolher do Gmail" })],
     fab: folhaManual,
     corpo: listaVagas(),

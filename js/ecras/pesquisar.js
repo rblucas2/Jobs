@@ -5,6 +5,7 @@ import { PERIODOS, pesquisarJooble, pesquisasDoMercado } from "../pesquisa.js";
 import { guardarVaga } from "../recolha.js";
 import { sinonimos } from "../texto.js";
 import { avatar, botao, card, cfg, chip, el, guardarUi, icone, irPara, mut, render, rotuloPais, separadores, toast, ui, vazio } from "./comum.js";
+import { cartaoImportar, cartaoPreencher } from "./importar.js";
 import { pontuar } from "./vagas.js";
 
 /** Lista de etiquetas editável (áreas, cidades, exclusões). Cada valor pode ter sinónimos com "|". */
@@ -139,6 +140,7 @@ export function vistaPesquisar() {
     separadores([["portugal", "🇵🇹 Portugal"], ["internacional", "🌍 Internacional"]], mercado, (k) => { ui.pesquisaMercado = k; guardarUi(); render(); }),
     el("div", { class: "bento", style: "grid-template-columns:repeat(auto-fit,minmax(320px,1fr))" }, [oQue, paises]),
     automatica, cartaoResultados(), links,
+    el("div", { class: "bento", style: "grid-template-columns:repeat(auto-fit,minmax(320px,1fr))" }, [cartaoImportar(), cartaoPreencher()]),
   ].filter(Boolean));
   return { titulo: "Pesquisar", sub: "Vagas das suas áreas em Portugal e no estrangeiro", corpo };
 }

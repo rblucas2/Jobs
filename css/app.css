@@ -535,3 +535,9 @@ details.pergunta[open] > summary { margin-bottom: 8px; }
 .mk b { font-size: 20px; font-weight: 780; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .mk span { font-size: 11.5px; color: var(--ink-2); font-weight: 600; line-height: 1.2; }
 @media (max-width: 480px) { .mini-kpis { grid-template-columns: repeat(2, 1fr); } }
+
+/* Importar vagas e marcadores */
+.passo { display: flex; gap: 12px; align-items: flex-start; }
+.passo-n { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; font-weight: 700; background: var(--brand-soft, var(--surface-2)); color: var(--brand, var(--ink)); }
+.marcador { cursor: grab; }
+.marcador:active { cursor: grabbing; }
