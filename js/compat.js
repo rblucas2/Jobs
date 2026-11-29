@@ -5,6 +5,7 @@
 import { DIMENSOES, pesosNormalizados } from "./config.js";
 import * as llm from "./llm.js";
 import { anosExperiencia, indexar } from "./perfil.js";
+import { paisDe } from "./paises.js";
 import { contemTermo, frases, normalizar, semAcentos, sinonimos } from "./texto.js";
 
 export const AVISO = "A pontuação mede a adequação do perfil aos requisitos da vaga. Não é uma probabilidade de contratação.";
@@ -45,6 +46,19 @@ function vocabulario(cfg, perfil) {
     if (!conhecidos.has(normalizar(c.nome)) && c.nome.length <= 40) termos.push([c.nome]);
   }
   return termos;
+}
+
+/** A vaga fica num mercado ativo (país e, se definidas, cidades) ou numa localização-alvo adicional? */
+export function localizacaoAlvo(cfg, vaga) {
+  const loc = `${vaga.localizacao || ""} ${(vaga.descricao || "").slice(0, 400)}`;
+  if ((cfg.localizacoes_alvo || []).flatMap(sinonimos).some((s) => contemTermo(loc, s))) return true;
+  const pais = vaga.pais || paisDe(vaga.localizacao, vaga.link_canonico || vaga.link_original);
+  for (const m of Object.values(cfg.mercados || {})) {
+    if (!m.ativo || !pais || !(m.paises || []).includes(pais)) continue;
+    const cidades = (m.cidades || []).flatMap(sinonimos);
+    if (!cidades.length || cidades.some((c) => contemTermo(loc, c))) return true;
+  }
+  return false;
 }
 
 /** Análise por palavras-chave e regras (fallback sem modelo). */
@@ -110,8 +124,7 @@ export function analisarPorRegras(cfg, perfil, vaga, hoje) {
 
   // Localização
   const locVaga = `${vaga.localizacao || ""} ${(vaga.descricao || "").slice(0, 400)}`;
-  const alvo = (cfg.localizacoes_alvo || []).flatMap(sinonimos);
-  const noAlvo = alvo.some((s) => contemTermo(locVaga, s));
+  const noAlvo = localizacaoAlvo(cfg, vaga);
   let loc;
   if (REMOTO.test(semAcentos(locVaga)) && cfg.aceita_remoto) loc = 100;
   else if (vaga.localizacao || noAlvo) loc = noAlvo ? 100 : 0;
@@ -189,7 +202,7 @@ export async function analisarPorLLM(cfg, perfil, vaga, hoje) {
   const linhas = [`Anos de experiência (calculados): ${anosExperiencia(perfil, hoje)}`];
   for (const i of indexar(perfil).values()) linhas.push(`[${i.id}] (${i.tipo}) ${i.texto}`);
   const utilizador = `PERFIL (cada linha tem o ID do item):\n${linhas.join("\n")}\n\n` +
-    `ÁREAS-ALVO: ${cfg.areas_alvo.join(", ")}\nLOCALIZAÇÕES-ALVO: ${cfg.localizacoes_alvo.join(", ")} (aceita remoto: ${cfg.aceita_remoto})\n\n` +
+    `ÁREAS-ALVO: ${cfg.areas_alvo.join(", ")}\nMERCADOS-ALVO: ${Object.entries(cfg.mercados || {}).filter(([, m]) => m.ativo).map(([k, m]) => `${k} (${m.paises.join(", ")}${m.cidades.length ? ": " + m.cidades.join(", ") : ""})`).join("; ")} (aceita remoto: ${cfg.aceita_remoto})\n\n` +
     `VAGA:\nCargo: ${vaga.cargo}\nEmpresa: ${vaga.empresa}\nLocalização: ${vaga.localizacao}\nDescrição:\n${vaga.descricao || ""}`;
   return llm.gerarJson(cfg, SISTEMA, utilizador, SCHEMA_ANALISE, validarAnalise);
 }

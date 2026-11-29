@@ -20,8 +20,26 @@ export const NOMES_DIMENSOES = {
 export const DEFAULTS = {
   // Exemplos da especificação — CONFIRMAR.
   areas_alvo: ["Transaction Services", "Valuation|Avaliação|Avaliação de empresas", "M&A|Fusões e Aquisições|Mergers and Acquisitions"],
-  localizacoes_alvo: ["Lisboa|Lisbon", "Porto|Oporto", "Luxemburgo|Luxembourg"],
+  // Localizações-alvo adicionais (além dos mercados abaixo). Mantido por compatibilidade.
+  localizacoes_alvo: [],
   aceita_remoto: true,
+  // Mercados: Portugal e Internacional. Num mercado com cidades definidas, só essas cidades contam
+  // como localização-alvo; sem cidades, conta o país inteiro.
+  mercados: {
+    portugal: { ativo: true, paises: ["PT"], cidades: ["Lisboa|Lisbon", "Porto|Oporto"] },
+    internacional: { ativo: true, paises: ["BE", "LU", "NL", "DE", "DK", "CH"], cidades: [] },
+  },
+  pesquisa: {
+    periodo: "semana", // dia | semana | mes
+    excluir: ["estágio", "internship", "stage"],
+    jooble_chave: "",
+    meta_semanal: 5,
+  },
+  // Dados para as respostas rápidas dos formulários de candidatura (preenchidos por si).
+  candidatura: {
+    pretensao_salarial: "", disponibilidade: "", autorizacao_trabalho: "Cidadão da UE: não preciso de visto na UE/EEE.",
+    mobilidade: "", carta_conducao: "", nota_motivacao: "",
+  },
   perfil_validado: null,
   gmail: {
     etiqueta_raiz: "Vagas",

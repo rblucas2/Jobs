@@ -5,8 +5,9 @@ import * as dados from "../dados.js";
 import * as gmail from "../gmail.js";
 import { perfilValidado } from "../perfil.js";
 import { inserirManual, novoResultado } from "../recolha.js";
+import { noMercado, PAISES } from "../paises.js";
 import * as tracker from "../tracker.js";
-import { avatar, botao, cfg, chip, dataCurta, el, estado, FASES, gauge, guardarUi, icone, irPara, mut, mutAsync, parseHTML, render, toast, ui, vazio, verificar } from "./comum.js";
+import { avatar, botao, cfg, chip, dataCurta, el, estado, FASES, gauge, guardarUi, icone, irPara, mut, mutAsync, parseHTML, render, rotuloPais, seletorMercado, toast, ui, vazio, verificar } from "./comum.js";
 
 export async function pontuar(ids) {
   const e = estado(), c = cfg();
@@ -87,7 +88,7 @@ export function linhaVaga(v, ativa) {
         v.preliminar ? chip("Preliminar", "outline") : null,
         v.eliminatoria_falhada ? chip("Eliminatório", "bad", "alert") : null,
         atraso ? chip("Follow-up", "warn", "bell") : null,
-        el("span", { class: "chip outline", text: `${v.fonte} · ${dataCurta(v.data_recolha)}` }),
+        el("span", { class: "chip outline", title: rotuloPais(v.pais), text: `${v.pais && PAISES[v.pais] ? PAISES[v.pais].bandeira + " " : ""}${v.fonte} · ${dataCurta(v.data_recolha)}` }),
       ]),
     ]),
     gauge(v.pontuacao_global, { tam: 44, preliminar: v.preliminar }),
@@ -100,7 +101,7 @@ export function listaVagas() {
   const perfil = perfilValidado(e, c);
   const todas = dados.listarVagas(e);
   const f = ui.filtros;
-  const lista = todas.filter((v) => (!f.fonte || v.fonte === f.fonte)
+  const lista = todas.filter((v) => noMercado(v, ui.mercado) && (!f.fonte || v.fonte === f.fonte)
     && (f.estado === "todas" || (f.estado === "ativas" ? v.estado !== tracker.DESCARTADA : v.estado === f.estado))
     && (!f.texto || `${v.cargo} ${v.empresa} ${v.localizacao}`.toLowerCase().includes(f.texto.toLowerCase())));
   const semAnalise = dados.vagasSemAnalise(e);
@@ -116,7 +117,8 @@ export function listaVagas() {
     !perfil ? el("div", { class: "card warn tiny row" }, [icone("user"), el("span", { class: "grow", text: "Sem perfil-base validado: as vagas não são pontuadas." }), botao("Validar", () => irPara("perfil"), "btn btn-sm")]) : null,
     naoReconhecidos(e),
     el("div", {}, [
-      el("div", { class: "toolbar" }, [el("div", { class: "search" }, [icone("search"), pesquisa]), fonte]),
+      seletorMercado(),
+      el("div", { class: "toolbar", style: "margin-top:10px" }, [el("div", { class: "search" }, [icone("search"), pesquisa]), fonte]),
       el("div", { class: "filters" }, [filtroEstado("ativas", "Ativas"), filtroEstado("Por candidatar", "Por candidatar"), filtroEstado("Candidatado", "Candidatadas"),
         filtroEstado("Entrevista", "Entrevista"), filtroEstado("Descartada", "Descartadas"), filtroEstado("todas", "Todas")]),
     ]),

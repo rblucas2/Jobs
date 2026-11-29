@@ -1,12 +1,12 @@
 /* Service worker — app shell offline (mesma estratégia das apps Vida OS: network-first). */
-const VERSION = "jobs-v3";
+const VERSION = "jobs-v4";
 const CORE = [
   "./", "./index.html", "./manifest.webmanifest", "./icons/jobs.svg", "./icons/icon-180.png", "./icons/icon-192.png", "./icons/icon-512.png",
   "./shared/ui.js", "./shared/store.js", "./shared/sync.js", "./css/app.css",
   "./js/app.js", "./js/config.js", "./js/texto.js", "./js/perfil.js", "./js/parsers.js", "./js/dados.js", "./js/recolha.js",
-  "./js/gmail.js", "./js/llm.js", "./js/compat.js", "./js/validador.js", "./js/cv.js", "./js/tracker.js",
+  "./js/gmail.js", "./js/paises.js", "./js/pesquisa.js", "./js/kit.js", "./js/entrevistas.js", "./js/preparacao.js", "./js/analise.js", "./js/llm.js", "./js/compat.js", "./js/validador.js", "./js/cv.js", "./js/tracker.js",
   "./js/ecras/comum.js", "./js/ecras/inicio.js", "./js/ecras/vagas.js", "./js/ecras/vaga.js", "./js/ecras/cv.js", "./js/ecras/pipeline.js",
-  "./js/ecras/perfil.js", "./js/ecras/definicoes.js",
+  "./js/ecras/perfil.js", "./js/ecras/definicoes.js", "./js/ecras/pesquisar.js", "./js/ecras/candidatura.js", "./js/ecras/analise.js",
 ];
 
 self.addEventListener("install", (e) => {
