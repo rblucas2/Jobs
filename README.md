@@ -96,6 +96,24 @@ o mercado, os países ou cidades, o período (24 h, semana, mês) e palavras a e
 - **LinkedIn:** não tem API pública de pesquisa e proíbe recolha automática; por isso as vagas do
   LinkedIn entram pelos alertas de e-mail ou pelos links.
 
+## Juntar vagas de outros sites
+
+Ecrã **Pesquisar → Juntar vagas de outros sites** (e o botão **Importar** em Vagas):
+
+1. **Marcador “Guardar na Emprego” (PC).** Arraste o botão para a barra de marcadores. Na página de uma vaga (LinkedIn, Indeed, site da empresa…), carregue no marcador: a app abre com o cargo, a empresa, o local, o link e a descrição, para confirmar. Usa os dados estruturados da página (schema.org `JobPosting`) quando existem; se a descrição não vier completa, selecione o texto do anúncio antes de carregar. Só lê a página aberta, quando carrega nele.
+2. **Menu Partilhar (Android).** Com a app instalada, Partilhar → Emprego a partir da app do LinkedIn ou do browser. O iOS não permite partilhas para apps web: copie o link e use *Colar*.
+3. **Colar.** Link, texto partilhado, anúncio inteiro ou células do Excel com cabeçalho (importadas como tabela).
+4. **Ficheiro CSV.** Colunas reconhecidas: Cargo/Title, Empresa/Company, Local/Location, Link/URL, Estado/Status, Data de candidatura, Notas. Do LinkedIn: Definições → Privacidade dos dados → Obter uma cópia dos seus dados; importe `Job Applications.csv` (entram como *Candidatado*, com a data) e `Saved Jobs.csv`. Importar de novo não duplica vagas.
+
+## Preencher formulários de candidatura
+
+Marcador **“Preencher candidatura”** (em Pesquisar e no separador *Candidatar* de cada vaga). No formulário do site da empresa (Workday, SuccessFactors, Greenhouse, Lever, SmartRecruiters, Teamtailor…), preenche nome, e-mail, telefone, LinkedIn, cidade, país, cargo e empresa atuais, anos de experiência, pretensão salarial, disponibilidade e a carta-base, a partir do perfil validado e das Definições. Os campos preenchidos ficam a verde e os de anexo a laranja.
+
+- Não altera campos já escritos, não anexa ficheiros e **nunca submete**.
+- Não corre no LinkedIn nem no Indeed (as regras dessas plataformas proíbem automação): aí use as respostas para copiar do kit.
+- Os dados ficam guardados no próprio marcador: arraste-o de novo depois de mudar o perfil ou as Definições.
+- Formulários dentro de uma moldura de outro domínio (alguns sites embebem o Greenhouse) não são alcançáveis; abra o formulário no endereço próprio.
+
 ## Candidatar-se (kit de candidatura)
 
 A app **não submete candidaturas**: o LinkedIn, o Indeed e os sites das empresas não permitem que
@@ -164,7 +182,7 @@ no perfil conta como não cumprido.
 
 ```bash
 npm install     # só para os testes (linkedom e docx)
-npm test        # 111 testes, sem rede
+npm test        # 124 testes, sem rede
 ```
 
 Cobrem o validador do M4 (incluindo um teste de propriedade que insere números aleatórios em todos os
@@ -193,8 +211,8 @@ Correm também automaticamente no GitHub a cada envio (`.github/workflows/testes
 index.html  manifest.webmanifest  sw.js        App, instalação e modo offline
 shared/     ui.js store.js sync.js            Base copiada das apps Vida OS (dados e sincronização)
 css/app.css                                   Sistema de design da app
-js/         config texto paises perfil parsers dados recolha gmail pesquisa kit entrevistas preparacao analise llm compat validador cv tracker
-js/ecras/   inicio pesquisar vagas vaga candidatura pipeline analise cv perfil definicoes comum   (ecrãs)
+js/         config texto paises perfil parsers dados recolha gmail pesquisa importar kit entrevistas preparacao analise llm compat validador cv tracker
+js/ecras/   inicio pesquisar importar vagas vaga candidatura pipeline analise cv perfil definicoes comum   (ecrãs)
 icons/      jobs.svg + PNG para iPhone/Android
 tests/      node --test (fixtures sintéticas e perfil fictício)
 ```

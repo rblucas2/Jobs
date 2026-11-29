@@ -5,6 +5,7 @@ import * as entrevistas from "../entrevistas.js";
 import { checklist, linksCandidatura, prontidao, respostasRapidas } from "../kit.js";
 import { perfilValidado } from "../perfil.js";
 import { gerarPreparacao } from "../preparacao.js";
+import { cartaoPreencher } from "./importar.js";
 import * as tracker from "../tracker.js";
 import { botao, card, carregarScript, CDN, cfg, chip, copiar, dataCurta, download, el, estado, icone, irPara, mut, render, toast, ui, vazio } from "./comum.js";
 
@@ -59,7 +60,7 @@ export function kitVaga(v) {
     botao("Preencher pretensão salarial, disponibilidade…", () => document.getElementById("btnDefinicoes").click(), "btn btn-sm btn-ghost", { icone: "settings", style: "margin-top:8px" }),
   ], { icone: "copy" });
 
-  return el("div", { class: "stack" }, [candidatar, passos, formulario]);
+  return el("div", { class: "stack" }, [candidatar, passos, formulario, cartaoPreencher({ compacto: true })]);
 }
 
 // ---------------------------------------------------------------- entrevistas

@@ -3,6 +3,7 @@
 import { cfg, definirRender, ecraLargo, el, estado, guardarUi, icone, NS, ui } from "./ecras/comum.js";
 import { vistaCv } from "./ecras/cv.js";
 import { abrirDefinicoes } from "./ecras/definicoes.js";
+import { verificarEntrada } from "./ecras/importar.js";
 import { vistaInicio } from "./ecras/inicio.js";
 import { vistaPerfil } from "./ecras/perfil.js";
 import { vistaPesquisar } from "./ecras/pesquisar.js";
@@ -124,3 +125,4 @@ Store.subscribe(NS, render);
 Sync.init();
 cfg();
 render();
+verificarEntrada();

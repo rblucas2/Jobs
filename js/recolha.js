@@ -17,11 +17,11 @@ export function guardarVaga(estado, v) {
   return [id, true];
 }
 
-export function inserirManual(estado, { cargo, empresa = "", localizacao = "", link = "", descricao = "", descricao_completa = true, fonte }) {
+export function inserirManual(estado, { cargo, empresa = "", localizacao = "", link = "", descricao = "", descricao_completa = true, fonte, data_publicacao, origem = "manual" }) {
   if (!cargo || !cargo.trim()) throw new Error("O cargo é obrigatório.");
   return guardarVaga(estado, {
     cargo, empresa, localizacao, link: link || null, descricao, descricao_completa,
-    fonte: fonte || fontePorLink(link), data_publicacao: hojeISO(), origem: "manual",
+    fonte: fonte || fontePorLink(link), data_publicacao: data_publicacao || hojeISO(), origem,
   });
 }
 
