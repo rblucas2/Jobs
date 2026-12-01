@@ -49,7 +49,10 @@ test("exportação exige o formato aprovado, liga ao tracker e gera Word", async
   assert.equal(dados.obterVaga(e, id).cv_id, cid);
   const textos = blocos.map((b) => b[1]);
   assert.ok(textos.includes("Pessoa Exemplo") && textos.includes("Analista de Controlo de Gestão — Intermarché"));
-  assert.ok(textos.includes("Lisboa · set. 2021 – Atual"));
+  const entrada = blocos.find((b) => b[0] === "entrada" && b[2].org === "Intermarché")[2];
+  assert.deepEqual(entrada, { cargo: "Analista de Controlo de Gestão", org: "Intermarché", local: "Lisboa", periodo: "set. 2021 – Atual" });
+  assert.ok(blocos.some((b) => b[0] === "titulo" && b[1] === "Analista de Controlo de Gestão")); // cargo mais recente do perfil
+  assert.ok(blocos.some((b) => b[0] === "linha" && /Línguas: Português \(nativo\), Inglês \(C1\)/.test(b[1])));
   const blob = await cvM.gerarDocx(blocos, docx);
   const bytes = new Uint8Array(await blob.arrayBuffer());
   assert.ok(bytes.length > 3000); assert.equal(String.fromCharCode(bytes[0], bytes[1]), "PK"); // ficheiro .docx (zip)

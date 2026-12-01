@@ -3,7 +3,7 @@
 import * as I from "../importar.js";
 import { perfilValidado } from "../perfil.js";
 import { botao, card, cfg, copiar, el, estado, icone, irPara, mut, plural, toast } from "./comum.js";
-import { folhaManual, pontuar } from "./vagas.js";
+import { folhaManual, lerDescricoes, pontuar } from "./vagas.js";
 
 const enderecoApp = () => new URL("./", location.href).href;
 
@@ -24,7 +24,16 @@ export function verificarEntrada() {
   const pedido = I.lerHash(location.hash);
   if (pedido) {
     limpar();
-    folhaManual({ ...I.dePagina(pedido), origem: "marcador", titulo: "Guardar vaga",
+    const v = I.dePagina(pedido);
+    // A vaga já existia (ex.: veio de um alerta do Gmail só com o resumo): completa-a e volta a pontuar.
+    const existente = mut((s) => I.completarExistente(s, v));
+    if (existente) {
+      irPara("vaga", { vagaId: existente.id, vagaTab: "resumo" });
+      if (existente.atualizada) { toast("Descrição completa guardada nesta vaga · a recalcular a compatibilidade", 4000); pontuar([existente.id]); }
+      else toast("Esta vaga já estava guardada.");
+      return;
+    }
+    folhaManual({ ...v, origem: "marcador", titulo: "Guardar vaga",
       aviso: "Lido da página que tinha aberta. Confirme ou corrija os campos antes de adicionar." });
     return;
   }
@@ -56,7 +65,7 @@ function previsaoTabela(texto, nomeFicheiro) {
       s.close();
       toast(`${res.novas.length} nova(s) · ${res.duplicadas} já existia(m)${res.atualizadas ? ` · ${res.atualizadas} com a fase atualizada` : ""}`, 6000);
       irPara("vagas");
-      if (res.novas.length) await pontuar(res.novas);
+      if (res.novas.length) { await pontuar(res.novas); await lerDescricoes(res.novas); }
     }, "btn btn-primary btn-block btn-lg", { icone: "download" }),
   ]);
 }

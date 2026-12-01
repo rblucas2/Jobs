@@ -1,5 +1,6 @@
 /* Ecrã Vagas: lista ordenada por pontuação, recolha do Gmail, inserção manual, filtros. */
 import { analisarVaga } from "../compat.js";
+import { lerDescricao, podeLerAutomaticamente } from "../descricao.js";
 import { FONTES } from "../config.js";
 import * as dados from "../dados.js";
 import * as gmail from "../gmail.js";
@@ -25,6 +26,42 @@ export async function pontuar(ids) {
   return n;
 }
 
+/** Quando as regras de compatibilidade mudam, volta a pontuar as vagas guardadas (uma vez). */
+export const VERSAO_REGRAS = 2;
+export async function recalcularSeNecessario() {
+  const c = cfg(), e = estado();
+  if (c.versao_regras === VERSAO_REGRAS || !perfilValidado(e, c)) return;
+  const ids = e.vagas.filter((v) => v.estado !== "Descartada").map((v) => v.id);
+  mut((s, cc) => { cc.versao_regras = VERSAO_REGRAS; });
+  if (!ids.length) return;
+  const n = await pontuar(ids);
+  if (n) toast(`Compatibilidade recalculada em ${n} vaga(s) com as regras novas.`, 5000);
+}
+
+/** Volta a pontuar todas as vagas ativas (ex.: depois de validar uma nova versão do perfil). */
+export async function repontuarTudo() {
+  const ids = estado().vagas.filter((v) => v.estado !== "Descartada").map((v) => v.id);
+  const n = ids.length ? await pontuar(ids) : 0;
+  if (n) toast(`Compatibilidade atualizada em ${n} vaga(s).`, 4000);
+}
+
+/** Lê, pelas APIs públicas dos sites de recrutamento, a descrição das vagas que só têm o resumo.
+ *  Depois volta a pontuar as que ficaram completas. Devolve quantas leu. */
+export async function lerDescricoes(ids, { avisar = false } = {}) {
+  const lidas = [];
+  for (const id of ids) {
+    const v = dados.obterVaga(estado(), id);
+    if (!v || !podeLerAutomaticamente(v)) continue;
+    try {
+      const r = await lerDescricao(v);
+      mut((s) => dados.atualizarVaga(s, id, { descricao: r.descricao, descricao_completa: true, localizacao: v.localizacao || r.localizacao || "" }));
+      lidas.push(id);
+    } catch (e) { if (avisar) toast(e.message, 6000); }
+  }
+  if (lidas.length) { await pontuar(lidas); toast(`Descrição completa lida automaticamente em ${lidas.length} vaga(s)`, 4000); }
+  return lidas.length;
+}
+
 export function clientIdGoogle(c) {
   return c.gmail.client_id || ((Store.peekVidaOS("sys").gcal || {}).clientId) || "";
 }
@@ -41,7 +78,7 @@ export async function recolherGmail() {
   });
   toast(`${res.vagas_novas.length} vagas novas · ${res.duplicadas} duplicadas · ${res.emails_lidos} e-mails lidos${res.nao_reconhecidos ? ` · ${res.nao_reconhecidos} não reconhecidos` : ""}`, 6000);
   res.avisos.slice(0, 2).forEach((a) => toast(a, 6000));
-  if (res.vagas_novas.length) await pontuar(res.vagas_novas);
+  if (res.vagas_novas.length) { await pontuar(res.vagas_novas); await lerDescricoes(res.vagas_novas); }
 }
 
 /** Formulário de nova vaga. `pre` traz os campos já lidos (marcador, partilha ou texto colado) para confirmar. */
@@ -58,13 +95,14 @@ export function folhaManual(pre = {}) {
     f.cargo, el("div", { class: "grid-2" }, [f.empresa, f.local]), f.link, f.desc, completa,
     botao("Adicionar vaga", async () => {
       const [id, nova] = mut((st) => inserirManual(st, { cargo: f.cargo.input.value, empresa: f.empresa.input.value, localizacao: f.local.input.value,
-        link: f.link.input.value.trim(), descricao: f.desc.input.value, descricao_completa: completa.cb.checked,
+        link: f.link.input.value.trim(), descricao: f.desc.input.value, descricao_completa: completa.cb.checked && f.desc.input.value.trim().length > 0,
         data_publicacao: pre.data_publicacao, origem: pre.origem || "manual" }));
       s.close();
       if (!nova) { toast("Esta vaga já existia."); irPara("vaga", { vagaId: id }); return; }
       toast("Vaga adicionada");
       await pontuar([id]);
       irPara("vaga", { vagaId: id });
+      await lerDescricoes([id]);
     }, "btn btn-primary btn-block btn-lg"),
   ]);
 }

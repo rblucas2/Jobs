@@ -125,4 +125,14 @@
   };
 
   global.Store = Store;
+
+  // Outro separador da app (ex.: aberto pelo marcador "Guardar na Emprego") gravou dados: recarregar.
+  global.addEventListener("storage", (e) => {
+    if (!e.key || !e.key.startsWith(PREFIX)) return;
+    const ns = e.key.slice(PREFIX.length);
+    if (!cache[ns]) return;
+    delete cache[ns];
+    load(ns);
+    emit(ns);
+  });
 })(window);

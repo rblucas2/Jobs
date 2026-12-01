@@ -8,6 +8,7 @@
      competencias: [{id, nome, categoria, nivel}], linguas: [{id, nome, nivel}],
      certificacoes: [{id, nome, entidade, data}] }
 */
+import { paisDe } from "./paises.js";
 import { normalizar, slug, hojeISO } from "./texto.js";
 
 const DATA = /^(\d{4})(-(0[1-9]|1[0-2]))?$/;
@@ -210,7 +211,7 @@ const _MES = "(?:(?:jan|fev|feb|mar|abr|apr|mai|may|jun|jul|ago|aug|set|sep|out|
 const INTERVALO = new RegExp(`(${_MES}\\d{4})\\s*(?:-|–|—|a|até|to)\\s*(${_MES}\\d{4}|atual|atualmente|presente|present|current|hoje|now)`, "i");
 const MARCADOR = /^\s*[•▪●◦\-–*·]\s*/;
 const RESULTADO = /(\d|%|aument|reduz|poupan|cresc|melhor|increas|reduc|sav|grew|improv)/i;
-const NIVEL = /\b(A1|A2|B1|B2|C1|C2|nativ[oa]|native|materna|fluente|fluent|avançado|advanced|intermédio|intermediate|básico|basic)\b/i;
+const NIVEL = /\b(A1|A2|B1|B2|C1|C2|nativ[oa]|native( speaker)?|l[íi]ngua materna|materna|mother tongue|muttersprache|langue maternelle|bil[ií]ngue|bilingual|proficiente|proficient|fluente|fluent|avançado|advanced|intermédio|intermediate|básico|basic)\b/i;
 
 function dataDe(token) {
   const t = token.trim().toLowerCase();
@@ -241,6 +242,13 @@ function dividirSeccoes(texto) {
 function cargoEmpresa(linhas) {
   linhas = linhas.map((l) => l.replace(INTERVALO, "").trim().replace(/^[|,–\-·\s]+|[|,–\-·\s]+$/g, "")).filter(Boolean);
   if (!linhas.length) return ["", "", ""];
+  // "Cargo | Empresa, Local" numa linha, mesmo com outras linhas a seguir.
+  const p0 = linhas[0].split(/\s+(?:\||–|—|@|·)\s+/).map((p) => p.trim()).filter(Boolean);
+  if (linhas.length > 1 && p0.length >= 2) {
+    let [cargo, empresa, local = ""] = p0;
+    if (!local && empresa.includes(",")) { const i = empresa.indexOf(","); local = empresa.slice(i + 1).trim(); empresa = empresa.slice(0, i).trim(); }
+    return [cargo, empresa, local || linhas[1] || ""];
+  }
   if (linhas.length === 1) {
     const partes = linhas[0].split(/\s+(?:\||–|—|-|@|·)\s+|,\s+/).map((p) => p.trim()).filter(Boolean);
     return [partes[0] || "", partes[1] || "", partes[2] || ""];
@@ -263,8 +271,11 @@ function entradas(linhas) {
     pendentes = [];
     return fica;
   };
-  for (const l of linhas) {
+  for (let k = 0; k < linhas.length; k++) {
+    const l = linhas[k];
     const m = l.match(INTERVALO);
+    // A linha a seguir é uma data: esta linha é o cabeçalho da entrada seguinte, não continuação desta.
+    const proximaData = k + 1 < linhas.length && INTERVALO.test(linhas[k + 1]) && !MARCADOR.test(l);
     if (m) {
       const cab = descarregar(Math.min(2, pendentes.length));
       atual = [[...cab, l], dataDe(m[1]), dataDe(m[2]), []];
@@ -272,9 +283,9 @@ function entradas(linhas) {
     } else if (MARCADOR.test(l)) {
       descarregar(0);
       if (atual) atual[3].push(l.replace(MARCADOR, ""));
-    } else if (atual && !atual[3].length && !pendentes.length && atual[0].length < 3) {
+    } else if (atual && !atual[3].length && !pendentes.length && atual[0].length < 3 && !proximaData) {
       atual[0].push(l);
-    } else if (!pendentes.length && atual && atual[3].length && /^[a-zà-ÿ]/.test(l)) {
+    } else if (!pendentes.length && atual && atual[3].length && /^[a-zà-ÿ]/.test(l) && !proximaData) {
       atual[3][atual[3].length - 1] += " " + l;
     } else {
       pendentes.push(l);
@@ -303,6 +314,11 @@ export function propostaPorRegras(texto) {
   p.dados_pessoais.email = (texto.match(/[\w.+-]+@[\w-]+\.[\w.]+/) || [""])[0];
   p.dados_pessoais.telefone = ((topo.join("\n").match(/(\+?\d[\d ]{8,15}\d)/) || [""])[0]).trim();
   p.dados_pessoais.linkedin = (texto.match(/(https?:\/\/)?(www\.)?linkedin\.com\/in\/[\w-]+\/?/) || [""])[0];
+  // Localização: a parte do cabeçalho que é uma cidade ou um país conhecido ("Lisboa, Portugal | +351…").
+  for (const parte of topo.slice(1, 6).join(" | ").split(/\s*[|•·]\s*|\s{2,}/)) {
+    const t = parte.trim();
+    if (t && t.length <= 50 && !/[@\d]|linkedin|http/i.test(t) && paisDe(t)) { p.dados_pessoais.localizacao = t; break; }
+  }
   p.resumo = (s.resumo || []).map((t) => ({ id: "", texto: t, tipo: "resumo" }));
   for (const [cab, ini, fim, pontos] of entradas(s.experiencia || [])) {
     const [cargo, empresa, local] = cargoEmpresa(cab);

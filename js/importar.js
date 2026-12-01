@@ -9,7 +9,7 @@
      no site da empresa com os dados do perfil validado. Não anexa ficheiros nem submete, e não corre
      no LinkedIn nem no Indeed, cujas regras proíbem automação. */
 import * as dados from "./dados.js";
-import { fontePorLink } from "./parsers.js";
+import { chaveNormalizada, fontePorLink, linkCanonico } from "./parsers.js";
 import { paisDe } from "./paises.js";
 import { anosExperiencia } from "./perfil.js";
 import { guardarVaga } from "./recolha.js";
@@ -118,13 +118,30 @@ export function dePagina(p) {
     cargo: base.cargo || (cargoH1 && cargoH1.length <= 140 ? cargoH1 : "") || titulo.cargo || "",
     empresa: base.empresa || String(p.empresa || "").trim() || titulo.empresa || "",
     localizacao: base.localizacao || String(p.local || "").replace(/\s+/g, " ").trim() || titulo.localizacao || "",
-    link: p.url || base.link || "",
+    link: (/linkedin\./i.test(p.url || "") && linkCanonico(p.url)) || p.url || base.link || "",
     descricao,
     descricao_completa: base.descricao ? base.descricao_completa : descricao.length >= MIN_COMPLETA,
     data_publicacao: base.data_publicacao || null,
   };
   v.fonte = fontePorLink(v.link);
   return v;
+}
+
+/** Se a vaga lida pelo marcador já existe (mesmo link ou mesma empresa, cargo e local), completa-a:
+ *  descrição mais longa, empresa, local e data em falta. Devolve {id, atualizada} ou null se for nova. */
+export function completarExistente(estado, v) {
+  const id = dados.encontrarDuplicado(estado, linkCanonico(v.link), chaveNormalizada(v.empresa, v.cargo, v.localizacao));
+  if (!id) return null;
+  const x = dados.obterVaga(estado, id);
+  const campos = {};
+  const nova = String(v.descricao || "").trim();
+  if (nova && (nova.length > (x.descricao || "").length || !x.descricao_completa)) {
+    campos.descricao = nova.length >= (x.descricao || "").length ? nova : x.descricao;
+    campos.descricao_completa = !!v.descricao_completa || nova.length >= MIN_COMPLETA || !!x.descricao_completa;
+  }
+  for (const k of ["empresa", "localizacao", "data_publicacao"]) if (!x[k] && v[k]) campos[k] = v[k];
+  if (Object.keys(campos).length) dados.atualizarVaga(estado, id, campos);
+  return { id, atualizada: !!campos.descricao };
 }
 
 /** Lê o pedido "#importar=…" que o marcador junta ao endereço da app. */
@@ -340,14 +357,41 @@ export function capturarPagina(APP, d, w) {
     if (/JobPosting/i.test(t)) ld.push(t.slice(0, 40000));
   });
   var meta = function (n) { var m = d.querySelector('meta[property="' + n + '"],meta[name="' + n + '"]'); return m ? m.getAttribute("content") || "" : ""; };
-  var txt = function (sel) { var e = d.querySelector(sel); return e ? String(e.innerText || e.textContent || "").trim() : ""; };
+  var tx = function (e) { return e ? String(e.innerText || e.textContent || "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim() : ""; };
+  var txt = function (sel) { return tx(d.querySelector(sel)); };
   var selecao = String(w.getSelection ? w.getSelection() : "").trim();
+  // Descrição: 1) zonas conhecidas (LinkedIn, Indeed, ATS); 2) o bloco a seguir a "About the job" / "Descrição";
+  // 3) o bloco com mais texto em parágrafos e listas.
+  var descricao = function () {
+    var zonas = ["#job-details", ".jobs-description__content", ".jobs-description-content__text", ".jobs-box__html-content", ".show-more-less-html__markup",
+      "#jobDescriptionText", '[data-testid="jobDescriptionText"]', '[data-automation-id="jobPostingDescription"]', ".job-description", '[itemprop="description"]',
+      '[class*="job-description"]', '[class*="jobDescription"]', '[class*="JobDescription"]', ".posting-page", "#content .job", ".job__description"];
+    for (var i = 0; i < zonas.length; i++) { var t = txt(zonas[i]); if (t.length > 200) return t; }
+    var rx = /^(about the job|about the role|job description|description du poste|descri[cç][aã]o( d[ao] (vaga|fun[cç][aã]o|emprego|oferta))?|acerca d[ao] (emprego|vaga)|sobre a vaga|stellenbeschreibung|ihre aufgaben|functieomschrijving|om jobbet|the role|a fun[cç][aã]o)\s*:?$/i;
+    var cabs = d.querySelectorAll("h1, h2, h3, h4, strong, b, span, div, p");
+    for (var k = 0; k < cabs.length && k < 4000; k++) {
+      var c = cabs[k];
+      if (c.children && c.children.length > 2) continue;
+      if (!rx.test(String(c.textContent || "").trim())) continue;
+      var bloco = c.parentElement, n = 0;
+      while (bloco && tx(bloco).length < 300 && n++ < 5) bloco = bloco.parentElement;
+      var t2 = tx(bloco);
+      if (t2.length >= 300 && t2.length < 30000) return t2;
+    }
+    var melhor = null, max = 0;
+    d.querySelectorAll("article, section, div").forEach(function (e) {
+      var soma = 0;
+      for (var q = 0; q < e.children.length; q++) { var f = e.children[q]; if (/^(P|UL|OL|LI|H2|H3|H4|BR)$/.test(f.tagName)) soma += String(f.textContent || "").length; }
+      if (soma > max) { max = soma; melhor = e; }
+    });
+    return max > 300 ? tx(melhor) : txt("main");
+  };
   var p = {
-    v: 1, url: w.location.href, titulo: d.title, h1: txt("h1"), og_titulo: meta("og:title"), og_desc: meta("og:description") || meta("description"),
+    v: 2, url: w.location.href, titulo: d.title, h1: txt("h1"), og_titulo: meta("og:title"), og_desc: meta("og:description") || meta("description"),
     ld: ld, selecao: selecao.slice(0, 20000),
     empresa: txt('.job-details-jobs-unified-top-card__company-name, .topcard__org-name-link, [data-testid="inlineHeader-companyName"], [data-company-name], [itemprop="hiringOrganization"]'),
     local: txt('.job-details-jobs-unified-top-card__primary-description-container .tvm__text, .topcard__flavor--bullet, [data-testid="inlineHeader-companyLocation"], [data-testid="job-location"], [itemprop="jobLocation"]'),
-    texto: selecao ? "" : txt('#job-details, .jobs-description__content, .show-more-less-html__markup, #jobDescriptionText, [data-testid="jobDescriptionText"], [itemprop="description"], .job-description, [class*="job-description"], [class*="jobDescription"], main').slice(0, 20000),
+    texto: selecao ? "" : descricao().slice(0, 25000),
   };
   var u = APP + "#importar=" + encodeURIComponent(JSON.stringify(p));
   var janela = w.open(u, "_blank");
