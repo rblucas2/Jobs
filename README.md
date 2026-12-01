@@ -96,6 +96,13 @@ o mercado, os países ou cidades, o período (24 h, semana, mês) e palavras a e
 - **LinkedIn:** não tem API pública de pesquisa e proíbe recolha automática; por isso as vagas do
   LinkedIn entram pelos alertas de e-mail ou pelos links.
 
+## Descrição das vagas (automática)
+
+Sem a descrição completa a pontuação é **provisória** (máximo 60). A app junta-a sozinha quando pode:
+
+- **Sites de recrutamento das empresas** (Greenhouse, Lever, SmartRecruiters, Ashby, Recruitee, Personio): a descrição é lida pela API pública do site, logo ao guardar a vaga (Gmail, Jooble, importação ou à mão) ou com o botão *Ler descrição automaticamente*.
+- **LinkedIn, Indeed e outros sites**: abra o anúncio (*Abrir o anúncio e usar o marcador*) e carregue no marcador **Guardar na Emprego**. Se a vaga já existir (ex.: veio de um alerta do Gmail), a descrição entra nessa vaga e a compatibilidade é recalculada; não é preciso copiar nem colar.
+
 ## Juntar vagas de outros sites
 
 Ecrã **Pesquisar → Juntar vagas de outros sites** (e o botão **Importar** em Vagas):
@@ -107,7 +114,7 @@ Ecrã **Pesquisar → Juntar vagas de outros sites** (e o botão **Importar** em
 
 ## Preencher formulários de candidatura
 
-Marcador **“Preencher candidatura”** (em Pesquisar e no separador *Candidatar* de cada vaga). No formulário do site da empresa (Workday, SuccessFactors, Greenhouse, Lever, SmartRecruiters, Teamtailor…), preenche nome, e-mail, telefone, LinkedIn, cidade, país, cargo e empresa atuais, anos de experiência, pretensão salarial, disponibilidade e a carta-base, a partir do perfil validado e das Definições. Os campos preenchidos ficam a verde e os de anexo a laranja.
+Marcador **“Preencher candidatura”** (no separador *Candidatar* de cada vaga). No formulário do site da empresa (Workday, SuccessFactors, Greenhouse, Lever, SmartRecruiters, Teamtailor…), preenche nome, e-mail, telefone, LinkedIn, cidade, país, cargo e empresa atuais, anos de experiência, pretensão salarial, disponibilidade e a carta-base, a partir do perfil validado e das Definições. Os campos preenchidos ficam a verde e os de anexo a laranja.
 
 - Não altera campos já escritos, não anexa ficheiros e **nunca submete**.
 - Não corre no LinkedIn nem no Indeed (as regras dessas plataformas proíbem automação): aí use as respostas para copiar do kit.
@@ -182,7 +189,7 @@ no perfil conta como não cumprido.
 
 ```bash
 npm install     # só para os testes (linkedom e docx)
-npm test        # 124 testes, sem rede
+npm test        # 141 testes, sem rede
 ```
 
 Cobrem o validador do M4 (incluindo um teste de propriedade que insere números aleatórios em todos os

@@ -85,3 +85,14 @@ test("itens alterados face ao CV original são assinalados", () => {
   p.experiencia[0].itens[0].texto = "Gestão de uma equipa de 20 pessoas.";
   assert.deepEqual(perfilM.itensNaoEncontrados(p, CV).map((f) => f[0]), ["exp_intermarche_01"]);
 });
+
+test("CV com 'Cargo | Empresa' e datas na linha seguinte; local no cabeçalho; língua materna", async () => {
+  const P = await import("../js/perfil.js");
+  const t = "Joana Exemplo\nLisboa, Portugal | +351 912 345 678 | j@x.com\nFormação\nMestrado em Finanças | Universidade Exemplo\n2018 – 2020\n" +
+    "Licenciatura em Economia | Universidade Exemplo\n2015 – 2018\nLínguas\nPortuguês – Língua materna\nEnglish - Mother tongue";
+  const p = P.propostaPorRegras(t);
+  assert.equal(p.dados_pessoais.localizacao, "Lisboa, Portugal");
+  assert.deepEqual(p.formacao.map((f) => [f.grau, f.instituicao, f.data_inicio, f.data_fim]),
+    [["Mestrado em Finanças", "Universidade Exemplo", "2018", "2020"], ["Licenciatura em Economia", "Universidade Exemplo", "2015", "2018"]]);
+  assert.deepEqual(p.linguas.map((l) => l.nivel), ["Língua materna", "Mother tongue"]);
+});

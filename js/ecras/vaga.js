@@ -3,6 +3,7 @@
 import { AVISO, analisarVaga } from "../compat.js";
 import { NOMES_DIMENSOES, pesosNormalizados } from "../config.js";
 import { criarRascunho } from "../cv.js";
+import { lerDescricao, podeLerAutomaticamente } from "../descricao.js";
 import * as dados from "../dados.js";
 import { indexar, perfilValidado } from "../perfil.js";
 import { PAISES } from "../paises.js";
@@ -39,7 +40,7 @@ function requisito(r, idx, ok) {
   return el("div", { class: "req" }, [
     el("div", { class: "ic " + (ok ? "ok" : "no") }, [icone(ok ? "check" : "x")]),
     el("div", { class: "grow" }, [
-      el("div", { class: "row", style: "gap:6px;flex-wrap:wrap" }, [el("span", { class: "t", text: r.descricao }), r.eliminatorio ? chip("Eliminatório", "bad") : r.obrigatorio ? chip("Obrigatório", "outline") : null]),
+      el("div", { class: "row", style: "gap:6px;flex-wrap:wrap" }, [el("span", { class: "t", text: r.descricao }), r.eliminatorio && !ok ? chip("Eliminatório", "bad") : r.obrigatorio ? chip("Obrigatório", "outline") : null]),
       r.evidencia_ids.length ? el("div", { class: "e", text: r.evidencia_ids.map((i) => (idx.has(i) ? idx.get(i).texto.slice(0, 80) : i)).join(" · ") }) : r.justificacao ? el("div", { class: "e", text: r.justificacao }) : null,
     ]),
   ]);
@@ -115,14 +116,40 @@ export function vistaVaga() {
     card(`Lacunas (${a.lacunas.length})`, [a.lacunas.length ? el("div", {}, a.lacunas.map((r) => requisito(r, idx, false))) : el("div", { class: "empty", text: "Nenhuma lacuna detetada." })], { icone: "alert" }),
   ]) : null;
 
+  // Descrição: lida automaticamente (API do site de recrutamento ou marcador); colar à mão fica como alternativa.
   const desc = el("textarea", { rows: 10, "aria-label": "Descrição da vaga", placeholder: "Cole aqui a descrição completa da página da vaga" });
   desc.value = v.descricao || "";
   const completa = verificar("É a descrição completa"); completa.cb.checked = true;
-  const descricao = card("Descrição", [
-    !v.descricao_completa ? el("div", { class: "card tint tiny row", style: "margin-bottom:12px;padding:12px" }, [icone("alert"), el("span", { text: "Só tem o resumo do alerta: a pontuação é preliminar. Cole a descrição completa." })]) : null,
-    desc, el("div", { class: "row", style: "margin-top:12px;justify-content:space-between;flex-wrap:wrap" }, [completa,
-      botao("Guardar e analisar", async () => { mut((s) => dados.atualizarVaga(s, v.id, { descricao: desc.value, descricao_completa: completa.cb.checked })); await analisar(); }, "btn btn-sm btn-primary")]),
-  ], { icone: "file", sub: v.descricao_completa ? "Completa" : "Resumo do alerta" });
+  const guardarDesc = botao("Guardar e analisar", async () => { mut((s) => dados.atualizarVaga(s, v.id, { descricao: desc.value, descricao_completa: completa.cb.checked && desc.value.trim().length > 0 })); ui.editarDesc = false; await analisar(); }, "btn btn-sm btn-primary");
+  const colar = el("div", {}, [desc, el("div", { class: "row", style: "margin-top:12px;justify-content:space-between;flex-wrap:wrap" }, [completa, guardarDesc])]);
+  const auto = podeLerAutomaticamente(v);
+  const lerAgora = async () => {
+    toast("A ler a descrição…");
+    try {
+      const r = await lerDescricao(v);
+      mut((s) => dados.atualizarVaga(s, v.id, { descricao: r.descricao, descricao_completa: true, localizacao: v.localizacao || r.localizacao || "" }));
+      toast(`Descrição lida (${r.fonte_api}) · a recalcular`);
+      await analisar();
+    } catch (err) { toast(err.message, 7000); }
+  };
+  const abrirParaMarcador = () => {
+    if (link) window.open(link, "_blank", "noopener");
+    toast("No anúncio, carregue no marcador “Guardar na Emprego”: a descrição entra nesta vaga e a compatibilidade é recalculada.", 8000);
+  };
+  const descricao = !v.descricao_completa ? card("Descrição em falta", [
+    el("p", { class: "small muted", style: "margin-bottom:12px", text: "Só há o resumo do alerta, por isso a compatibilidade é preliminar. Junte a descrição completa:" }),
+    el("div", { class: "stack-sm" }, [
+      auto ? botao("Ler descrição automaticamente", lerAgora, "btn btn-primary", { icone: "download" })
+        : link ? botao("Abrir o anúncio e usar o marcador", abrirParaMarcador, "btn btn-primary", { icone: "bookmark" }) : null,
+      !auto ? el("div", { class: "tiny muted", html: "O marcador “Guardar na Emprego” lê a descrição da página do anúncio com um clique (LinkedIn, Indeed e sites de empresas). " +
+        "Ainda não o tem? <a class=\"link\" href=\"#pesquisar\" id=\"irMarcador\">Instale-o em Pesquisar</a>." }) : null,
+      el("details", { class: "colar" }, [el("summary", { class: "small", text: "Ou colar o texto à mão" }), el("div", { style: "margin-top:10px" }, [colar])]),
+    ]),
+  ], { icone: "alert", class: "warn" })
+    : card("Descrição", [
+      ui.editarDesc ? colar : el("div", { class: "desc-texto", text: v.descricao }),
+    ], { icone: "file", sub: "Completa", acoes: [el("button", { class: "btn btn-sm btn-ghost", onclick: () => { ui.editarDesc = !ui.editarDesc; render(); } }, [ui.editarDesc ? "Cancelar" : "Editar"])] });
+  setTimeout(() => { const a = document.getElementById("irMarcador"); if (a) a.onclick = (ev) => { ev.preventDefault(); irPara("pesquisar"); setTimeout(() => document.getElementById("importar")?.scrollIntoView({ behavior: "smooth" }), 60); }; }, 0);
 
   const docs = dados.listarCvs(e, { vagaId: v.id });
   const idioma = el("select", { "aria-label": "Idioma", style: "width:auto;min-height:36px;height:36px;font-size:13px" },
@@ -133,7 +160,7 @@ export function vistaVaga() {
       el("div", { class: "todo", style: "border:0;padding:0" }, [el("div", { class: "ic " + (d.estado === "aprovado" ? "brand" : "") }, [icone(d.tipo === "carta" ? "mail" : "file")])]),
       el("div", { class: "grow" }, [el("div", { class: "t", text: d.tipo === "carta" ? "Carta de apresentação" : "CV adaptado" }), el("div", { class: "s", text: `Perfil v${d.versao_perfil} · ${dataCurta(d.data_criacao)}` })]),
       chip(d.estado, d.estado === "aprovado" ? "good" : d.estado === "rejeitado" ? "bad" : "warn"),
-    ]))) : el("p", { class: "tiny faint", style: "margin-top:10px", text: v.descricao_completa ? "Só com factos do seu perfil-base; cada ponto fica ligado à origem." : "Recomenda-se colar a descrição completa antes de gerar o CV." }),
+    ]))) : el("p", { class: "tiny faint", style: "margin-top:10px", text: v.descricao_completa ? "Só com factos do seu perfil-base; cada ponto fica ligado à origem." : "Recomenda-se juntar a descrição completa antes de gerar o CV." }),
   ], { icone: "layers" });
 
   const barra = el("div", { class: "actionbar only-mobile" }, [

@@ -58,6 +58,8 @@ export function atualizarVaga(estado, id, campos) {
   if (!v) throw new Error("Vaga inexistente.");
   const permitidos = ["cargo", "empresa", "localizacao", "fonte", "data_publicacao", "descricao", "descricao_completa", "pais"];
   for (const k of permitidos) if (k in campos) v[k] = campos[k];
+  // O local mudou sem país indicado: deduz o país de novo.
+  if ("localizacao" in campos && !("pais" in campos)) v.pais = paisDe(v.localizacao, v.link_canonico || v.link_original) || v.pais || null;
   tocar(v);
 }
 

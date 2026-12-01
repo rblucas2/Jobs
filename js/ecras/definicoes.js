@@ -11,9 +11,12 @@ const titulo = (t) => el("div", { class: "section", style: "margin-top:22px", te
 const nota = (t, html) => el("p", { class: "tiny muted", style: "margin:0 0 4px", [html ? "html" : "text"]: t });
 
 function exemploDocumento() {
-  return [["nome", "Nome Apelido"], ["contactos", "Lisboa · nome@email.com · +351 900 000 000"], ["seccao", "Experiência Profissional"],
-    ["entrada", "Cargo — Empresa"], ["detalhe", "Lisboa · set. 2021 – Atual"], ["ponto", "Ponto do CV com um resultado concreto."], ["ponto", "Outro ponto."],
-    ["seccao", "Formação"], ["entrada", "Mestrado — Universidade"], ["detalhe", "set. 2018 – jun. 2020"], ["seccao", "Competências"], ["texto", "Excel · Power BI · VBA"]];
+  return [["nome", "Nome Apelido"], ["titulo", "Cargo atual"], ["contactos", "", { itens: ["Lisboa", "+351 900 000 000", "nome@email.com", "linkedin.com/in/nome"] }],
+    ["seccao", "Perfil"], ["texto", "Duas ou três frases do seu perfil-base, escolhidas pela relevância para a vaga."],
+    ["seccao", "Experiência Profissional"], ["entrada", "", { cargo: "Cargo", org: "Empresa", local: "Lisboa", periodo: "set. 2021 – Atual" }],
+    ["ponto", "Ponto do CV com um resultado concreto."], ["ponto", "Outro ponto."],
+    ["seccao", "Formação Académica"], ["entrada", "", { cargo: "Mestrado em Finanças", org: "Universidade", local: "", periodo: "set. 2018 – jun. 2020" }],
+    ["seccao", "Competências e Línguas"], ["linha", "", { rotulo: "Competências", valor: "Excel, Power BI, VBA" }], ["linha", "", { rotulo: "Línguas", valor: "Português (nativo), Inglês (C1)" }]];
 }
 
 export function abrirDefinicoes(aplicarTema, instalar) {

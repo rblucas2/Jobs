@@ -205,3 +205,25 @@ test("o marcador leva o código e os dados, e corre sozinho (sem imports)", () =
   new Function("document", "window", codigo)(document, w);
   assert.equal(document.querySelector('[name="email"]').value, "exemplo@example.com");
 });
+
+test("o marcador completa a descrição de uma vaga que já existia (link da pesquisa do LinkedIn)", () => {
+  const e = estado();
+  const [id] = I.importarItens(e, cfg(), [{ vaga: { cargo: "Valuation Analyst", empresa: "KPMG", localizacao: "Lisboa", link: "https://www.linkedin.com/comm/jobs/view/4100000001/?trk=eml", descricao: "KPMG · Lisboa", descricao_completa: false, fonte: "LinkedIn" }, estado: "Por candidatar" }]).novas;
+  const v = I.dePagina({ url: "https://www.linkedin.com/jobs/search/?currentJobId=4100000001&keywords=valuation", titulo: "Valuation Analyst | KPMG | LinkedIn", h1: "Valuation Analyst", texto: "About the job\n" + "Responsibilities and requirements. ".repeat(30), ld: [] });
+  assert.equal(v.link, "https://www.linkedin.com/jobs/view/4100000001/");
+  const r = I.completarExistente(e, v);
+  assert.deepEqual(r, { id, atualizada: true });
+  assert.ok(dados.obterVaga(e, id).descricao_completa);
+  assert.equal(e.vagas.length, 1);
+  assert.equal(I.completarExistente(e, { ...v, link: "https://outro.example/x", cargo: "Outro" }), null);
+});
+
+test("marcador: descrição pelo bloco a seguir a 'About the job' quando não há zonas conhecidas", () => {
+  const corpo = "<li>Build DCF models for clients across the Benelux region and support due diligence work.</li>".repeat(6);
+  const { document } = linkedom(`<html><head><title>Analyst | Firma</title></head><body><nav>Menu Home Jobs</nav><div class="x1"><div><h2>About the job</h2></div><div class="x2"><ul>${corpo}</ul></div></div><footer>Cookies</footer></body></html>`);
+  let aberto = null;
+  const p = I.capturarPagina("https://app/", document, { location: { href: "https://careers.firma.example/1" }, getSelection: () => "", open: (u) => { aberto = u; return {}; } });
+  assert.match(p.texto, /Build DCF models/);
+  assert.ok(!/Cookies|Menu Home/.test(p.texto));
+  assert.ok(aberto);
+});

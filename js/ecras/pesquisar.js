@@ -5,8 +5,8 @@ import { PERIODOS, pesquisarJooble, pesquisasDoMercado } from "../pesquisa.js";
 import { guardarVaga } from "../recolha.js";
 import { sinonimos } from "../texto.js";
 import { avatar, botao, card, cfg, chip, el, guardarUi, icone, irPara, mut, render, rotuloPais, separadores, toast, ui, vazio } from "./comum.js";
-import { cartaoImportar, cartaoPreencher } from "./importar.js";
-import { pontuar } from "./vagas.js";
+import { cartaoImportar } from "./importar.js";
+import { lerDescricoes, pontuar } from "./vagas.js";
 
 /** Lista de etiquetas editável (áreas, cidades, exclusões). Cada valor pode ter sinónimos com "|". */
 function etiquetas(valores, aoMudar, { placeholder, ajuda } = {}) {
@@ -52,7 +52,7 @@ function adicionarVagas(lista) {
   const novas = [];
   mut((s) => { for (const v of lista) { const [id, nova] = guardarVaga(s, v); if (nova) novas.push(id); } });
   toast(novas.length ? `${novas.length} vaga(s) adicionada(s)` : "Essas vagas já estavam na lista.");
-  if (novas.length) pontuar(novas);
+  if (novas.length) pontuar(novas).then(() => lerDescricoes(novas));
   return novas;
 }
 
@@ -139,8 +139,7 @@ export function vistaPesquisar() {
   const corpo = el("div", { class: "stack" }, [
     separadores([["portugal", "🇵🇹 Portugal"], ["internacional", "🌍 Internacional"]], mercado, (k) => { ui.pesquisaMercado = k; guardarUi(); render(); }),
     el("div", { class: "bento", style: "grid-template-columns:repeat(auto-fit,minmax(320px,1fr))" }, [oQue, paises]),
-    automatica, cartaoResultados(), links,
-    el("div", { class: "bento", style: "grid-template-columns:repeat(auto-fit,minmax(320px,1fr))" }, [cartaoImportar(), cartaoPreencher()]),
+    links, cartaoImportar(), automatica, cartaoResultados(),
   ].filter(Boolean));
   return { titulo: "Pesquisar", sub: "Vagas das suas áreas em Portugal e no estrangeiro", corpo };
 }

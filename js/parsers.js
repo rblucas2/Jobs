@@ -23,6 +23,9 @@ export function linkCanonico(url) {
 
   const li = u.pathname.match(/\/jobs\/view\/(?:[^/]*?-)?(\d{6,})/);
   if (host.includes("linkedin.") && li) return `https://www.linkedin.com/jobs/view/${li[1]}/`;
+  // Pesquisa do LinkedIn com a vaga aberta ao lado (…/jobs/search/?currentJobId=…).
+  const cj = u.searchParams.get("currentJobId");
+  if (host.includes("linkedin.") && cj && /^\d{6,}$/.test(cj)) return `https://www.linkedin.com/jobs/view/${cj}/`;
 
   if (host.includes("indeed.")) {
     const jk = u.searchParams.get("jk") || u.searchParams.get("vjk");
