@@ -96,6 +96,16 @@ o mercado, os países ou cidades, o período (24 h, semana, mês) e palavras a e
 - **LinkedIn:** não tem API pública de pesquisa e proíbe recolha automática; por isso as vagas do
   LinkedIn entram pelos alertas de e-mail ou pelos links.
 
+### Modelos do CV
+
+Três modelos, iguais no PDF e no Word (Definições → Modelo do CV, ou no separador *Documento* de cada CV):
+
+- **Moderno** (por defeito): duas colunas, barra lateral azul-escura com contactos, competências e línguas.
+- **Executivo**: uma coluna, letra serifada e cabeçalho centrado; sóbrio, para banca, consultoria e Big 4.
+- **Clássico**: uma coluna sem fundos de cor; o mais fácil de ler pelos sistemas automáticos de recrutamento (ATS).
+
+No PDF, desative “Cabeçalhos e rodapés” na janela de impressão.
+
 ## Descrição das vagas (automática)
 
 Sem a descrição completa a pontuação é **provisória** (máximo 60). A app junta-a sozinha quando pode:
@@ -189,7 +199,7 @@ no perfil conta como não cumprido.
 
 ```bash
 npm install     # só para os testes (linkedom e docx)
-npm test        # 141 testes, sem rede
+npm test        # 144 testes, sem rede
 ```
 
 Cobrem o validador do M4 (incluindo um teste de propriedade que insere números aleatórios em todos os

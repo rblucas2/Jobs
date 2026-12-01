@@ -173,9 +173,10 @@ export function blocosCv(cv, perfil) {
     out.push(["seccao", r.outras]);
     const grupos = {};
     for (const c of comps) (grupos[GRUPO_COMP[c.categoria] || "competencias"] = grupos[GRUPO_COMP[c.categoria] || "competencias"] || []).push(c.nome + (c.nivel ? ` (${c.nivel})` : ""));
-    for (const [g, nomes] of Object.entries(grupos)) out.push(["linha", `${r[g]}: ${nomes.join(", ")}`, { rotulo: r[g], valor: nomes.join(", ") }]);
-    if (lings.length) { const v = lings.map((l) => l.nome + (l.nivel ? ` (${l.nivel})` : "")).join(", "); out.push(["linha", `${r.linguas}: ${v}`, { rotulo: r.linguas, valor: v }]); }
-    if (certs.length) { const v = certs.map((c) => juntar([c.nome, c.entidade, c.data && String(c.data).slice(0, 4)], ", ")).join("; "); out.push(["linha", `${r.certificacoes}: ${v}`, { rotulo: r.certificacoes, valor: v }]); }
+    const linha = (rotulo, itens, sep = ", ") => out.push(["linha", `${rotulo}: ${itens.join(sep)}`, { rotulo, valor: itens.join(sep), itens }]);
+    for (const [g, nomes] of Object.entries(grupos)) linha(r[g], nomes);
+    if (lings.length) linha(r.linguas, lings.map((l) => l.nome + (l.nivel ? ` (${l.nivel})` : "")));
+    if (certs.length) linha(r.certificacoes, certs.map((c) => juntar([c.nome, c.entidade, c.data && String(c.data).slice(0, 4)], ", ")), "; ");
   }
   return out;
 }
@@ -198,51 +199,8 @@ export function blocosCarta(carta, perfil, vaga, cfg) {
 
 const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-export function htmlDocumento(blocos) {
-  const partes = ['<div class="cvdoc">'];
-  let lista = false, cab = false;
-  for (const [estilo, texto, x] of blocos) {
-    if (estilo === "ponto") { if (!lista) { partes.push("<ul>"); lista = true; } partes.push(`<li>${esc(texto)}</li>`); continue; }
-    if (lista) { partes.push("</ul>"); lista = false; }
-    if (["nome", "titulo", "contactos"].includes(estilo)) { if (!cab) { partes.push('<header class="cab">'); cab = true; } }
-    else if (cab) { partes.push("</header>"); cab = false; }
-    if (estilo === "contactos" && x) partes.push(`<div class="contactos">${x.itens.map((i) => `<span>${esc(i)}</span>`).join("")}</div>`);
-    else if (estilo === "entrada" && x) {
-      partes.push(`<div class="entrada"><div class="l1"><span class="cargo">${esc(x.cargo)}</span>${x.periodo ? `<span class="periodo">${esc(x.periodo)}</span>` : ""}</div>` +
-        (x.org || x.local ? `<div class="l2">${x.org ? `<span class="org">${esc(x.org)}</span>` : ""}${x.org && x.local ? " · " : ""}${x.local ? esc(x.local) : ""}</div>` : "") + "</div>");
-    } else if (estilo === "linha" && x) partes.push(`<div class="linha"><b>${esc(x.rotulo)}:</b> ${esc(x.valor)}</div>`);
-    else partes.push(`<div class="${estilo}">${esc(texto)}</div>`);
-  }
-  if (lista) partes.push("</ul>");
-  if (cab) partes.push("</header>");
-  partes.push("</div>");
-  return partes.join("");
-}
-
-/** Formato do CV e da carta: igual no ecrã, no PDF (impressão) e no Word. */
-export const CORES = { tinta: "1D2433", acento: "1B3A5C", suave: "5C6677", linha: "C9D1DC" };
-export const CSS_DOCUMENTO = `
-.cvdoc{font-family:Calibri,Carlito,"Segoe UI",Arial,sans-serif;color:#${CORES.tinta};background:#fff;font-size:10.3pt;line-height:1.4;max-width:794px;text-align:left}
-.cvdoc .cab{text-align:left;padding-bottom:10pt;margin-bottom:4pt;border-bottom:1.5pt solid #${CORES.acento}}
-.cvdoc .nome{font-size:23pt;font-weight:700;letter-spacing:.2pt;color:#${CORES.acento};line-height:1.15}
-.cvdoc .titulo{font-size:11.5pt;font-weight:600;color:#${CORES.tinta};margin-top:2pt}
-.cvdoc .contactos{color:#${CORES.suave};font-size:9.2pt;margin-top:5pt}
-.cvdoc .contactos span+span:before{content:"|";margin:0 7pt;color:#${CORES.linha}}
-.cvdoc .seccao{color:#${CORES.acento};font-weight:700;font-size:10pt;letter-spacing:1.3pt;text-transform:uppercase;margin:13pt 0 6pt;padding-bottom:2.5pt;border-bottom:.75pt solid #${CORES.linha}}
-.cvdoc .entrada{margin-top:7pt;break-inside:avoid}
-.cvdoc .entrada .l1{display:flex;justify-content:space-between;gap:12pt;align-items:baseline}
-.cvdoc .entrada .cargo{font-weight:700;font-size:10.6pt}
-.cvdoc .entrada .periodo{color:#${CORES.suave};font-size:9.2pt;white-space:nowrap}
-.cvdoc .entrada .l2{color:#${CORES.suave};font-size:9.6pt;margin-top:.5pt}
-.cvdoc .entrada .org{color:#${CORES.acento};font-weight:600}
-.cvdoc .texto{margin-bottom:5pt;text-align:justify}
-.cvdoc .linha{margin-bottom:3pt}
-.cvdoc .linha b{color:#${CORES.acento}}
-.cvdoc ul{margin:3pt 0 0 13pt;padding:0}.cvdoc li{margin-bottom:2pt;padding-left:2pt}
-.cvdoc .data{margin-top:14pt;color:#${CORES.suave}}
-.cvdoc .destinatario{margin-top:10pt;font-weight:600}
-.cvdoc .assunto{margin:12pt 0 10pt;font-weight:700;color:#${CORES.acento}}
-.cvdoc .assinatura{margin-top:18pt;font-weight:600}`;
+// Modelos visuais (HTML e Word): ver documento.js.
+export { CSS_DOCUMENTO, gerarDocx, htmlDocumento, MODELO_PADRAO, MODELOS, modeloValido } from "./documento.js";
 
 // ---------------------------------------------------------------- diff (palavras)
 
@@ -343,40 +301,4 @@ export function prepararExportacao(estado, cfg, cvId, hoje) {
 export function nomeFicheiro(registo, vaga) {
   const base = `${registo.tipo === "carta" ? "Carta" : "CV"} ${vaga ? vaga.empresa || "" : ""} ${vaga ? vaga.cargo || "" : ""}`.trim();
   return base.replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, "_").slice(0, 80) || "documento";
-}
-
-/** Word (.docx) com a biblioteca docx (carregada no browser), no mesmo formato do PDF. Devolve um Blob. */
-export async function gerarDocx(blocosDoc, lib = globalThis.docx) {
-  if (!lib) throw new Error("O gerador de Word não carregou (sem ligação?).");
-  const { Document, Packer, Paragraph, TextRun, TabStopType, BorderStyle, AlignmentType } = lib;
-  const pt = (n) => Math.round(n * 2); // meios-pontos
-  const LARGURA = 11906 - 2 * 1020; // A4 menos as margens (twips)
-  const run = (text, o = {}) => new TextRun({ text, font: "Calibri", size: pt(o.size || 10.3), bold: o.bold, italics: o.italics, color: o.color || CORES.tinta, allCaps: o.caps, characterSpacing: o.esp });
-  const out = [];
-  for (let k = 0; k < blocosDoc.length; k++) {
-    const [e, texto, x] = blocosDoc[k];
-    if (e === "nome") out.push(new Paragraph({ children: [run(texto, { size: 23, bold: true, color: CORES.acento })], spacing: { after: 20 } }));
-    else if (e === "titulo") out.push(new Paragraph({ children: [run(texto, { size: 11.5, bold: true })], spacing: { after: 40 } }));
-    else if (e === "contactos") {
-      const fimCab = !["nome", "titulo", "contactos"].includes((blocosDoc[k + 1] || [])[0]);
-      out.push(new Paragraph({ children: (x ? x.itens : [texto]).flatMap((t, i) => [i ? run("   |   ", { size: 9.2, color: CORES.linha }) : null, run(t, { size: 9.2, color: CORES.suave })]).filter(Boolean),
-        spacing: { after: 120 }, border: fimCab ? { bottom: { style: BorderStyle.SINGLE, size: 12, color: CORES.acento, space: 6 } } : undefined }));
-    } else if (e === "seccao") out.push(new Paragraph({ children: [run(texto, { size: 10, bold: true, color: CORES.acento, caps: true, esp: 26 })],
-      spacing: { before: 260, after: 100 }, border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: CORES.linha, space: 2 } }, keepNext: true }));
-    else if (e === "entrada" && x) {
-      out.push(new Paragraph({ children: [run(x.cargo, { size: 10.6, bold: true }), ...(x.periodo ? [run(`\t${x.periodo}`, { size: 9.2, color: CORES.suave })] : [])],
-        tabStops: [{ type: TabStopType.RIGHT, position: LARGURA }], spacing: { before: 140, after: 0 }, keepNext: true }));
-      if (x.org || x.local) out.push(new Paragraph({ children: [x.org ? run(x.org, { size: 9.6, bold: true, color: CORES.acento }) : null, x.org && x.local ? run(" · ", { size: 9.6, color: CORES.suave }) : null,
-        x.local ? run(x.local, { size: 9.6, color: CORES.suave }) : null].filter(Boolean), spacing: { after: 40 }, keepNext: true }));
-    } else if (e === "ponto") out.push(new Paragraph({ children: [run(texto)], bullet: { level: 0 }, spacing: { after: 30 } }));
-    else if (e === "linha" && x) out.push(new Paragraph({ children: [run(`${x.rotulo}: `, { bold: true, color: CORES.acento }), run(x.valor)], spacing: { after: 50 } }));
-    else if (e === "assunto") out.push(new Paragraph({ children: [run(texto, { bold: true, color: CORES.acento })], spacing: { before: 200, after: 160 } }));
-    else if (e === "data") out.push(new Paragraph({ children: [run(texto, { color: CORES.suave })], spacing: { before: 240, after: 0 } }));
-    else if (e === "destinatario") out.push(new Paragraph({ children: [run(texto, { bold: true })], spacing: { before: 160, after: 0 } }));
-    else if (e === "assinatura") out.push(new Paragraph({ children: [run(texto, { bold: true })], spacing: { before: 300 } }));
-    else out.push(new Paragraph({ children: [run(texto)], alignment: AlignmentType.JUSTIFIED, spacing: { after: 100 } }));
-  }
-  const doc = new Document({ styles: { default: { document: { run: { font: "Calibri" } } } },
-    sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 900, bottom: 900, left: 1020, right: 1020 } } }, children: out }] });
-  return Packer.toBlob(doc);
 }

@@ -1,6 +1,9 @@
 /* Definições (equivalente ao config.yaml), em folha deslizante como nas apps Vida OS. */
 import { DIMENSOES, FONTES, NOMES_DIMENSOES } from "../config.js";
 import * as cvM from "../cv.js";
+import { perfilValidado } from "../perfil.js";
+import { VERIFICADO } from "../validador.js";
+import { escolhaModelo, folhaA4 } from "./cv.js";
 import * as gmail from "../gmail.js";
 import * as llm from "../llm.js";
 import { botao, cfg, el, estado, mut, mutAsync, toast } from "./comum.js";
@@ -10,13 +13,21 @@ const linhas = (t) => String(t || "").split(/\r?\n/).map((l) => l.trim()).filter
 const titulo = (t) => el("div", { class: "section", style: "margin-top:22px", text: t });
 const nota = (t, html) => el("p", { class: "tiny muted", style: "margin:0 0 4px", [html ? "html" : "text"]: t });
 
+/** Documento de exemplo: o perfil validado (todos os itens, tal como estão) ou dados fictícios. */
 function exemploDocumento() {
-  return [["nome", "Nome Apelido"], ["titulo", "Cargo atual"], ["contactos", "", { itens: ["Lisboa", "+351 900 000 000", "nome@email.com", "linkedin.com/in/nome"] }],
+  const e = estado(), c = cfg();
+  const perfil = perfilValidado(e, c);
+  if (perfil) {
+    const cv = cvM.gerarPorRegras(perfil, { cargo: "", descricao: "" }, c);
+    const ok = (p) => ({ ...p, estado: VERIFICADO });
+    return cvM.blocosCv({ ...cv, resumo: cv.resumo.map(ok), experiencia: cv.experiencia.map((b) => ({ ...b, pontos: b.pontos.map(ok) })) }, perfil);
+  }
+  return [["nome", "Nome Apelido"], ["titulo", "Cargo atual"], ["contactos", "", { itens: ["Lisboa, Portugal", "+351 900 000 000", "nome@email.com", "linkedin.com/in/nome"] }],
     ["seccao", "Perfil"], ["texto", "Duas ou três frases do seu perfil-base, escolhidas pela relevância para a vaga."],
     ["seccao", "Experiência Profissional"], ["entrada", "", { cargo: "Cargo", org: "Empresa", local: "Lisboa", periodo: "set. 2021 – Atual" }],
     ["ponto", "Ponto do CV com um resultado concreto."], ["ponto", "Outro ponto."],
-    ["seccao", "Formação Académica"], ["entrada", "", { cargo: "Mestrado em Finanças", org: "Universidade", local: "", periodo: "set. 2018 – jun. 2020" }],
-    ["seccao", "Competências e Línguas"], ["linha", "", { rotulo: "Competências", valor: "Excel, Power BI, VBA" }], ["linha", "", { rotulo: "Línguas", valor: "Português (nativo), Inglês (C1)" }]];
+    ["seccao", "Formação Académica"], ["entrada", "", { cargo: "Mestrado em Finanças", org: "Universidade", local: "", periodo: "2018 – 2020" }],
+    ["seccao", "Competências e Línguas"], ["linha", "", { rotulo: "Competências", valor: "Excel, Power BI, VBA" }], ["linha", "", { rotulo: "Línguas", valor: "Português (Nativo), Inglês (C1)" }]];
 }
 
 export function abrirDefinicoes(aplicarTema, instalar) {
@@ -186,9 +197,15 @@ export function abrirDefinicoes(aplicarTema, instalar) {
     botao("Testar ligação", async () => { mut((s, cc) => Object.assign(cc.ollama, { ativo: ollAtivo.checked, host: ollHost.input.value.trim(), modelo: ollModelo.input.value.trim() })); const [ok, msg] = await llm.estado(cfg()); toast(msg, 5000); if (!ok) console.warn(msg); }, "btn btn-block"),
 
     titulo("CV, carta e tracker"), idioma, maxPontos, abertura, fecho, dias, sep,
-    titulo("Formato do CV"),
-    nota("O formato é fixo e é o mesmo no Word e no PDF. Aprove-o uma vez; sem aprovação não há exportação."),
-    el("div", { class: "doc-wrap", style: "padding:22px 24px;font-size:90%" }, [el("style", { text: cvM.CSS_DOCUMENTO }), el("div", { html: cvM.htmlDocumento(exemploDocumento()) })]),
+    titulo("Modelo do CV"),
+    nota("Escolha o modelo (igual no PDF e no Word). A pré-visualização usa o seu perfil validado. Aprove-o uma vez; sem aprovação não há exportação."),
+    (() => {
+      const exemplo = exemploDocumento();
+      const grande = el("div", {});
+      const mostrar = () => grande.replaceChildren(folhaA4(exemplo, cfg().cv.modelo));
+      mostrar();
+      return el("div", { class: "stack-sm" }, [escolhaModelo(exemplo, mostrar), grande]);
+    })(),
     c.cv.modelo_aprovado
       ? botao("Formato aprovado ✓ — retirar aprovação", () => { mut((s, cc) => { cc.cv.modelo_aprovado = false; }); toast("Aprovação retirada."); }, "btn btn-ghost btn-block")
       : botao("Aprovar este formato", () => { mut((s, cc) => { cc.cv.modelo_aprovado = true; }); toast("Formato aprovado ✓"); }, "btn btn-soft btn-block"),

@@ -16,7 +16,7 @@ async function descarregarWord(cvId) {
   const e = estado(), reg = dados.obterCv(e, cvId);
   const blocos = mut((s, c) => prepararExportacao(s, c, cvId));
   await carregarScript(CDN.docx);
-  download(await gerarDocx(blocos), nomeFicheiro(reg, dados.obterVaga(e, reg.vaga_id)) + ".docx");
+  download(await gerarDocx(blocos, cfg().cv.modelo), nomeFicheiro(reg, dados.obterVaga(e, reg.vaga_id)) + ".docx");
 }
 
 export function kitVaga(v) {

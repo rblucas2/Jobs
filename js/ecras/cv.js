@@ -110,11 +110,41 @@ function vistaEditar(reg, perfil, idx) {
   ].filter(Boolean));
 }
 
+// ---------------------------------------------------------------- folha A4 e escolha do modelo
+
+/** Folha A4 do documento, reduzida para caber na largura disponível (como uma pré-visualização real). */
+export function folhaA4(blocos, modelo) {
+  const interior = el("div", { class: "a4-folha", html: cvM.htmlDocumento(blocos, modelo) });
+  const caixa = el("div", { class: "a4" }, [el("style", { text: cvM.CSS_DOCUMENTO }), interior]);
+  const ajustar = () => { const w = caixa.clientWidth; if (w) interior.style.zoom = String(Math.min(1, w / 794)); };
+  requestAnimationFrame(ajustar); setTimeout(ajustar, 60);
+  return caixa;
+}
+
+/** Miniaturas dos modelos para escolher; grava em cfg.cv.modelo. */
+export function escolhaModelo(blocos, aoMudar) {
+  const caixa = el("div", { class: "modelos" });
+  const desenhar = () => {
+    const atual = cvM.modeloValido(cfg().cv.modelo);
+    caixa.replaceChildren(...Object.entries(cvM.MODELOS).map(([k, m]) => el("button", { class: "modelo" + (k === atual ? " on" : ""), "aria-pressed": k === atual ? "true" : "false",
+      onclick: () => { mut((s, cc) => { cc.cv.modelo = k; }); desenhar(); if (aoMudar) aoMudar(k); } }, [
+      el("div", { class: "mini" }, [el("style", { text: cvM.CSS_DOCUMENTO }), el("div", { class: "mini-in", html: cvM.htmlDocumento(blocos, k) })]),
+      el("b", { text: m.nome }), el("span", { class: "tiny muted", text: m.descricao })])));
+    const ajustar = () => caixa.querySelectorAll(".mini").forEach((mi) => { if (mi.clientWidth) mi.firstElementChild.nextElementSibling.style.zoom = String(mi.clientWidth / 794); });
+    requestAnimationFrame(ajustar); setTimeout(ajustar, 80);
+  };
+  desenhar();
+  return caixa;
+}
+
 // ---------------------------------------------------------------- exportação
 
-function imprimir(blocos, titulo) {
-  const html = `<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>@page{size:A4;margin:15mm 17mm}html,body{margin:0;background:#fff}${cvM.CSS_DOCUMENTO}</style></head>` +
-    `<body>${cvM.htmlDocumento(blocos)}<script>window.onload=function(){setTimeout(function(){window.print()},250)}<\/script></body></html>`;
+function imprimir(blocos, titulo, modelo) {
+  // Margens dentro da folha; no modelo moderno a barra lateral vai até à borda.
+  const pagina = cvM.modeloValido(modelo) === "moderno" && !blocos.some((b) => b[0] === "assunto") ? "@page{size:A4;margin:0}" : "@page{size:A4;margin:14mm 0}@page:first{margin-top:0}";
+  const html = `<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>${pagina}` +
+    `html,body{margin:0;background:#fff}${cvM.CSS_DOCUMENTO}</style></head>` +
+    `<body>${cvM.htmlDocumento(blocos, modelo)}<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`;
   const w = window.open("", "_blank");
   if (!w) { toast("O browser bloqueou a janela de impressão. Permita pop-ups para este site.", 5000); return; }
   w.document.open(); w.document.write(html); w.document.close();
@@ -123,9 +153,10 @@ function imprimir(blocos, titulo) {
 async function exportar(reg, formato) {
   const blocos = mut((s, c) => cvM.prepararExportacao(s, c, reg.id)); // valida e liga ao tracker
   const nome = cvM.nomeFicheiro(reg, dados.obterVaga(estado(), reg.vaga_id));
-  if (formato === "pdf") { imprimir(blocos, nome); toast("Na janela de impressão escolha “Guardar como PDF”.", 5000); return; }
+  const modelo = cfg().cv.modelo;
+  if (formato === "pdf") { imprimir(blocos, nome, modelo); toast("Na janela de impressão escolha “Guardar como PDF” e desative “Cabeçalhos e rodapés”.", 6000); return; }
   await carregarScript(CDN.docx);
-  download(await cvM.gerarDocx(blocos), nome + ".docx");
+  download(await cvM.gerarDocx(blocos, modelo), nome + ".docx");
 }
 
 // ---------------------------------------------------------------- vista
@@ -167,7 +198,13 @@ export function vistaCv() {
 
   let corpoTab;
   if (ui.cvTab === "editar") corpoTab = vistaEditar(reg, perfil, idx);
-  else if (ui.cvTab === "prev") corpoTab = el("div", { class: "doc-wrap" }, [el("style", { text: cvM.CSS_DOCUMENTO }), el("div", { html: cvM.htmlDocumento(cvM.blocos(e, c, reg)) })]);
+  else if (ui.cvTab === "prev") {
+    const bl = cvM.blocos(e, c, reg);
+    corpoTab = el("div", { class: "stack" }, [
+      card("Modelo", [escolhaModelo(bl, () => render())], { icone: "layers", sub: "O mesmo no PDF e no Word" }),
+      folhaA4(bl, c.cv.modelo),
+    ]);
+  }
   else corpoTab = vistaLado(doc, perfil, idx);
 
   let acoes = null;
