@@ -58,7 +58,7 @@ export const DEFAULTS = {
     preliminar_com_llm: false,
   },
   ollama: { ativo: false, host: "http://localhost:11434", modelo: "qwen3:8b", temperatura: 0 },
-  cv: { idioma: "pt", max_pontos_por_experiencia: 5, modelo_aprovado: false },
+  cv: { idioma: "pt", max_pontos_por_experiencia: 5, modelo_aprovado: false, modelo: "moderno" },
   carta: { abertura: "Exmos. Senhores,", fecho: "Com os melhores cumprimentos," },
   tracker: { dias_followup: 10 },
   exportacao: { separador_csv: ";" },
